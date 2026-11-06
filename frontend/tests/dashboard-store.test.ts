@@ -7,6 +7,12 @@ const dashboard: Dashboard = {
   config: {
     selected_device_ids: ["light-1"],
     weather: { name: "Moscow", latitude: 55.75, longitude: 37.61 },
+    weather_refresh_seconds: 30,
+    clock_timezones: [
+      { label: "Moscow", zone: "Europe/Moscow" },
+      { label: "Beijing", zone: "Asia/Shanghai" },
+    ],
+    background_mode: "auto",
   },
   devices: [
     {

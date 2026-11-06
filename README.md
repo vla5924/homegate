@@ -51,6 +51,35 @@ npm run build
 
 The backend automatically serves `frontend/dist` when it exists.
 
+### Docker Compose deployment
+
+For a Raspberry Pi 5 or another Docker host on your local network:
+
+```bash
+cp .env.example .env
+# Put your Yandex OAuth token in .env
+docker compose up -d --build
+```
+
+Open `http://<device-ip>:8000` from another computer on the same LAN.
+
+Useful commands:
+
+```bash
+docker compose ps
+docker compose logs -f homegate
+docker compose restart homegate
+docker compose down
+```
+
+The dashboard settings are persisted in the `homegate-data` Docker volume. Removing the container does not remove the volume; `docker compose down -v` also deletes saved dashboard settings.
+
+The image is built in two stages: Node builds the Vue bundle, then a Python 3.12 slim runtime serves it. Node is not present in the final image.
+
+### Timezones and themes
+
+The dashboard includes a world clock, configurable weather refresh interval, and automatic or manual morning/afternoon/evening/night gradients. These settings are saved in dashboard config and edited from the settings dialog. Timezones use IANA identifiers such as `Europe/Moscow` and `Asia/Shanghai`.
+
 ## Yandex Smart Home setup
 
 1. Create an OAuth app at <https://oauth.yandex.ru/client/new/>.
@@ -80,6 +109,8 @@ set -a; source .env; set +a
 | `HOMEGATE_FRONTEND_DIST` | Override the built frontend directory |
 
 The initial weather location can also be set with `HOMEGATE_WEATHER_NAME`, `HOMEGATE_WEATHER_LATITUDE`, and `HOMEGATE_WEATHER_LONGITUDE`; after first startup, the UI setting is persisted.
+
+For Docker Compose, `HOMEGATE_DATA_DIR` and `HOMEGATE_FRONTEND_DIST` are set inside the image to `/data` and `/app/frontend/dist`; the `.env` file only needs the token and optional initial weather values.
 
 ## Verification
 

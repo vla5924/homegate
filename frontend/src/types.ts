@@ -30,9 +30,19 @@ export interface WeatherLocation {
   longitude: number;
 }
 
+export type BackgroundMode = "auto" | "morning" | "afternoon" | "evening" | "night";
+
+export interface ClockTimezone {
+  label: string;
+  zone: string;
+}
+
 export interface DashboardConfig {
   selected_device_ids: string[];
   weather: WeatherLocation;
+  weather_refresh_seconds: number;
+  clock_timezones: ClockTimezone[];
+  background_mode: BackgroundMode;
 }
 
 export interface ProviderStatus {

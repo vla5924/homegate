@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import type { Dashboard, PanelDevice } from "../types";
+import { computed, ref } from "vue";
+import { backgroundClass } from "../backgrounds";
 import DeviceCard from "./DeviceCard.vue";
+import WorldClock from "./WorldClock.vue";
 import WeatherCard from "./WeatherCard.vue";
 
 const props = defineProps<{
@@ -8,6 +11,7 @@ const props = defineProps<{
   pendingActionIds: string[];
   error: string | null;
   settingsOpen: boolean;
+  lastUpdated: Date | null;
 }>();
 
 const emit = defineEmits<{
@@ -15,10 +19,17 @@ const emit = defineEmits<{
   brightness: [device: PanelDevice, value: number];
   mode: [device: PanelDevice, value: string];
   pause: [device: PanelDevice, value: boolean];
+  "toggle-fullscreen": [];
   "open-settings": [];
 }>();
 
 const supportedKinds = new Set(["light", "climate_sensor", "purifier", "vacuum"]);
+const now = ref(new Date());
+
+const background = computed(() => {
+  if (!props.dashboard) return "background-night";
+  return backgroundClass(props.dashboard.config.background_mode, now.value);
+});
 
 function selectedDevices(): PanelDevice[] {
   const devices = props.dashboard?.devices ?? [];
@@ -30,23 +41,30 @@ function selectedDevices(): PanelDevice[] {
 </script>
 
 <template>
-  <main class="dashboard-shell">
-    <header class="dashboard-header glass-panel">
-      <div>
-        <p class="eyebrow">
-          HomeGate
-        </p>
-        <h1>Local control</h1>
-      </div>
+  <main
+    class="dashboard-shell"
+    :class="background"
+  >
+    <div class="corner-controls">
       <button
         class="glass-button icon-button"
         type="button"
+        data-testid="fullscreen-button"
+        @click="emit('toggle-fullscreen')"
+      >
+        <span aria-hidden="true">⛶</span>
+        <span class="sr-only">Toggle fullscreen</span>
+      </button>
+      <button
+        class="glass-button icon-button"
+        type="button"
+        data-testid="settings-button"
         @click="emit('open-settings')"
       >
         <span aria-hidden="true">⚙</span>
         <span class="sr-only">Settings</span>
       </button>
-    </header>
+    </div>
 
     <p
       v-if="error"
@@ -65,6 +83,11 @@ function selectedDevices(): PanelDevice[] {
     <WeatherCard
       v-if="dashboard?.weather"
       :weather="dashboard.weather"
+      :last-updated="lastUpdated"
+    />
+    <WorldClock
+      v-if="dashboard?.config.clock_timezones.length"
+      :timezones="dashboard.config.clock_timezones"
     />
     <section
       class="device-grid"
@@ -84,7 +107,7 @@ function selectedDevices(): PanelDevice[] {
 
     <footer class="dashboard-footer">
       <span>{{ dashboard?.status.providers.weather ? "Weather online" : "Weather unavailable" }}</span>
-      <span>Refreshes every 30 seconds</span>
+      <span>Refreshes every {{ dashboard?.config.weather_refresh_seconds ?? 30 }} seconds</span>
     </footer>
   </main>
 </template>

@@ -3,14 +3,17 @@ import type { Dashboard, DashboardConfig, PanelAction, PanelDevice } from "../ty
 
 export interface DashboardState {
   dashboard: Dashboard | null;
+  lastUpdated: Date | null;
   pendingActionIds: string[];
   error: string | null;
   settingsOpen: boolean;
 }
 
 export function createDashboardStore() {
+  let refreshChanged: (() => void) | null = null;
   const state = reactive<DashboardState>({
     dashboard: null,
+    lastUpdated: null,
     pendingActionIds: [],
     error: null,
     settingsOpen: false,
@@ -20,7 +23,9 @@ export function createDashboardStore() {
     const response = await fetch("/api/dashboard");
     if (!response.ok) throw new Error("Unable to load dashboard");
     state.dashboard = (await response.json()) as Dashboard;
+    state.lastUpdated = new Date();
     state.error = null;
+    refreshChanged?.();
   }
 
   async function saveConfig(config: DashboardConfig): Promise<void> {
@@ -55,7 +60,15 @@ export function createDashboardStore() {
     }
   }
 
-  return { state, load, saveConfig, executeAction };
+  return {
+    state,
+    load,
+    saveConfig,
+    executeAction,
+    setRefreshChanged(callback: () => void): void {
+      refreshChanged = callback;
+    },
+  };
 }
 
 function applyOptimisticAction(device: PanelDevice, action: PanelAction): void {

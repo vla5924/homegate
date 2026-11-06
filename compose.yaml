@@ -1,0 +1,31 @@
+services:
+  homegate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: homegate:local
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      YANDEX_OAUTH_TOKEN: ${YANDEX_OAUTH_TOKEN:-}
+      HOMEGATE_WEATHER_NAME: ${HOMEGATE_WEATHER_NAME:-Moscow}
+      HOMEGATE_WEATHER_LATITUDE: ${HOMEGATE_WEATHER_LATITUDE:-55.7558}
+      HOMEGATE_WEATHER_LONGITUDE: ${HOMEGATE_WEATHER_LONGITUDE:-37.6173}
+    volumes:
+      - homegate-data:/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; response = urllib.request.urlopen('http://127.0.0.1:8000/api/status', timeout=3); raise SystemExit(0 if response.status == 200 else 1)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  homegate-data:

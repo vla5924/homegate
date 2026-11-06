@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import type { Weather } from "../types";
 
-const props = defineProps<{ weather: Weather }>();
+const props = defineProps<{ weather: Weather; lastUpdated: Date | null }>();
 
 const conditions = computed(() => {
   const code = props.weather.condition_code;
@@ -37,11 +37,15 @@ const conditions = computed(() => {
       <div><dt>Humidity</dt><dd>{{ weather.humidity }}%</dd></div>
       <div><dt>Wind</dt><dd>{{ weather.wind_speed.toFixed(1) }} m/s</dd></div>
     </dl>
+    <p class="updated">
+      Updated {{ lastUpdated?.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) ?? "—" }}
+    </p>
   </section>
 </template>
 
 <style scoped>
 .weather-card {
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -74,5 +78,14 @@ dt {
 dd {
   margin: 2px 0 0;
   font-size: 20px;
+}
+
+.updated {
+  position: absolute;
+  right: 18px;
+  bottom: 12px;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 11px;
 }
 </style>

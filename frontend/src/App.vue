@@ -52,14 +52,33 @@ function saveSettings(config: Parameters<typeof store.saveConfig>[0]): void {
   void store.saveConfig(config);
 }
 
+function toggleFullscreen(): void {
+  if (document.fullscreenElement) void document.exitFullscreen();
+  else void document.documentElement.requestFullscreen();
+}
+
+function configureRefreshListener(): void {
+  const storeWithRefresh = store as typeof store & {
+    setRefreshChanged?: (callback: () => void) => void;
+  };
+  storeWithRefresh.setRefreshChanged?.(scheduleRefresh);
+}
+
 onMounted(async () => {
+  configureRefreshListener();
   await store.load();
-  refreshTimer = window.setInterval(() => void store.load(), 30000);
+  scheduleRefresh();
 });
 
 onBeforeUnmount(() => {
   if (refreshTimer !== undefined) window.clearInterval(refreshTimer);
 });
+
+function scheduleRefresh(): void {
+  if (refreshTimer !== undefined) window.clearInterval(refreshTimer);
+  const seconds = store.state.dashboard?.config.weather_refresh_seconds ?? 30;
+  refreshTimer = window.setInterval(() => void store.load(), seconds * 1000);
+}
 </script>
 
 <template>
@@ -68,11 +87,13 @@ onBeforeUnmount(() => {
     :pending-action-ids="store.state.pendingActionIds"
     :error="store.state.error"
     :settings-open="store.state.settingsOpen"
+    :last-updated="store.state.lastUpdated"
     @toggle="toggle"
     @brightness="setBrightness"
     @mode="setMode"
     @pause="setPause"
     @open-settings="store.state.settingsOpen = true"
+    @toggle-fullscreen="toggleFullscreen"
   />
   <SettingsPanel
     v-if="store.state.settingsOpen && store.state.dashboard"

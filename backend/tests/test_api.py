@@ -92,6 +92,12 @@ def test_config_round_trip_uses_allowlisted_schema(tmp_path):
     payload = {
         "selected_device_ids": ["light-1", "sensor-1"],
         "weather": {"name": "Dacha", "latitude": 56.0, "longitude": 38.0},
+        "weather_refresh_seconds": 60,
+        "clock_timezones": [
+            {"label": "Moscow", "zone": "Europe/Moscow"},
+            {"label": "Beijing", "zone": "Asia/Shanghai"},
+        ],
+        "background_mode": "evening",
     }
 
     saved = client.put("/api/config", json=payload)

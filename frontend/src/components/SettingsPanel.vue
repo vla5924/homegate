@@ -15,6 +15,9 @@ const emit = defineEmits<{
 const local = reactive<DashboardConfig>({
   selected_device_ids: [...props.config.selected_device_ids],
   weather: { ...props.config.weather },
+  weather_refresh_seconds: props.config.weather_refresh_seconds,
+  clock_timezones: props.config.clock_timezones.map((item) => ({ ...item })),
+  background_mode: props.config.background_mode,
 });
 
 function isSelected(device: PanelDevice): boolean {
@@ -32,7 +35,18 @@ function save(): void {
   emit("save", {
     selected_device_ids: local.selected_device_ids,
     weather: { ...local.weather },
+    weather_refresh_seconds: local.weather_refresh_seconds,
+    clock_timezones: local.clock_timezones.map((item) => ({ ...item })),
+    background_mode: local.background_mode,
   });
+}
+
+function addTimezone(): void {
+  local.clock_timezones.push({ label: "", zone: "" });
+}
+
+function removeTimezone(index: number): void {
+  local.clock_timezones.splice(index, 1);
 }
 </script>
 
@@ -84,6 +98,68 @@ function save(): void {
           max="180"
           required
         ></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Refresh and appearance</legend>
+        <label>Weather refresh, seconds <input
+          v-model.number="local.weather_refresh_seconds"
+          data-testid="weather-refresh"
+          type="number"
+          min="10"
+          max="3600"
+          step="1"
+          required
+        ></label>
+        <label>Background <select
+          v-model="local.background_mode"
+          data-testid="background-mode"
+        >
+          <option value="auto">Auto</option>
+          <option value="morning">Morning</option>
+          <option value="afternoon">Afternoon</option>
+          <option value="evening">Evening</option>
+          <option value="night">Night</option>
+        </select></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>World clock timezones</legend>
+        <div
+          v-for="(timezone, index) in local.clock_timezones"
+          :key="index"
+          class="timezone-row"
+        >
+          <input
+            v-model="timezone.label"
+            :data-testid="index === 0 ? 'clock-label' : undefined"
+            type="text"
+            aria-label="Timezone label"
+            required
+          >
+          <input
+            v-model="timezone.zone"
+            :data-testid="index === 0 ? 'clock-zone' : undefined"
+            type="text"
+            aria-label="IANA timezone"
+            required
+          >
+          <button
+            class="glass-button"
+            type="button"
+            @click="removeTimezone(index)"
+          >
+            Remove
+          </button>
+        </div>
+        <button
+          class="glass-button"
+          type="button"
+          data-testid="add-timezone"
+          @click="addTimezone"
+        >
+          Add timezone
+        </button>
       </fieldset>
 
       <fieldset>
@@ -168,6 +244,23 @@ label {
 input[type="checkbox"] {
   width: 24px;
   height: 24px;
+}
+
+input[type="text"],
+select {
+  min-height: 42px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1);
+  color: inherit;
+  padding: 6px 10px;
+}
+
+.timezone-row {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr auto;
+  gap: 8px;
+  align-items: center;
 }
 
 button[type="submit"] {

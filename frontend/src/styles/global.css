@@ -1,9 +1,7 @@
-:root {
+html {
   color-scheme: dark;
   font-family: "Inter", "SF Pro Display", "Segoe UI", system-ui, sans-serif;
-  background: linear-gradient(140deg, #101728 0%, #172038 45%, #261a38 100%);
-  color: #f7f8fc;
-  -webkit-font-smoothing: antialiased;
+  background: #101728;
 }
 
 * {
@@ -15,6 +13,24 @@ body {
   min-width: 320px;
   min-height: 100vh;
   font-size: 16px;
+  color: #f7f8fc;
+  -webkit-font-smoothing: antialiased;
+}
+
+.background-morning {
+  background: linear-gradient(140deg, #3c4a7d 0%, #7882bd 38%, #d9a486 78%, #f0c68d 100%);
+}
+
+.background-afternoon {
+  background: linear-gradient(140deg, #1666b5 0%, #30a5d8 48%, #8ed0d9 100%);
+}
+
+.background-evening {
+  background: linear-gradient(140deg, #372657 0%, #703c86 42%, #b26585 78%, #e9948f 100%);
+}
+
+.background-night {
+  background: linear-gradient(140deg, #101728 0%, #172038 45%, #261a38 100%);
 }
 
 button,
