@@ -1,0 +1,163 @@
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from homegate.api import create_app
+from homegate.config import DashboardConfig, DashboardConfigStore
+from homegate.models import DeviceKind, PanelAction, PanelDevice, Weather
+from homegate.providers.base import DeviceProvider, WeatherProvider
+
+
+class FakeDeviceProvider(DeviceProvider):
+    available = True
+
+    def __init__(self):
+        self.actions: list[tuple[str, PanelAction]] = []
+
+    async def list_devices(self):
+        return [
+            PanelDevice(id="light-1", name="Lamp", kind=DeviceKind.LIGHT, on=True),
+            PanelDevice(id="sensor-1", name="Climate", kind=DeviceKind.CLIMATE_SENSOR, temperature=21.2, humidity=45),
+        ]
+
+    async def execute(self, device_id: str, action: PanelAction) -> bool:
+        self.actions.append((device_id, action))
+        return True
+
+
+class FakeWeatherProvider(WeatherProvider):
+    available = True
+
+    def __init__(self):
+        self.location = None
+
+    async def current(self):
+        return Weather(
+            location_name=self.location.name if self.location else "Moscow",
+            temperature=7.5,
+            humidity=80,
+            condition_code=3,
+            wind_speed=2.1,
+        )
+
+    def set_location(self, location):
+        self.location = location
+
+
+def make_client(tmp_path: Path, static_dir: Path | None = None):
+    devices = FakeDeviceProvider()
+    weather = FakeWeatherProvider()
+    store = DashboardConfigStore(tmp_path / "dashboard.json")
+    app = create_app(
+        device_provider=devices,
+        weather_provider=weather,
+        config_store=store,
+        static_dir=static_dir,
+    )
+    return TestClient(app), devices, store
+
+
+def test_status_exposes_configuration_without_secrets(tmp_path):
+    client, _, _ = make_client(tmp_path)
+
+    response = client.get("/api/status")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "providers": {"devices": True, "weather": True},
+        "dashboard": DashboardConfig().model_dump(mode="json"),
+    }
+
+
+def test_dashboard_returns_weather_devices_and_selection(tmp_path):
+    client, _, _ = make_client(tmp_path)
+    client.put(
+        "/api/config", json={
+            "selected_device_ids": ["light-1"],
+            "weather": {"name": "Moscow", "latitude": 55.75, "longitude": 37.61},
+        })
+
+    response = client.get("/api/dashboard")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["status"] == {"providers": {"devices": True, "weather": True}}
+    assert payload["weather"]["temperature"] == 7.5
+    assert [device["id"] for device in payload["devices"]] == ["light-1", "sensor-1"]
+    assert payload["config"]["selected_device_ids"] == ["light-1"]
+
+
+def test_config_round_trip_uses_allowlisted_schema(tmp_path):
+    client, _, _ = make_client(tmp_path)
+    payload = {
+        "selected_device_ids": ["light-1", "sensor-1"],
+        "weather": {"name": "Dacha", "latitude": 56.0, "longitude": 38.0},
+    }
+
+    saved = client.put("/api/config", json=payload)
+    loaded = client.get("/api/config")
+
+    assert saved.status_code == 200
+    assert saved.json() == payload
+    assert loaded.json() == payload
+
+
+def test_config_rejects_out_of_range_location(tmp_path):
+    client, _, _ = make_client(tmp_path)
+
+    response = client.put(
+        "/api/config", json={
+            "selected_device_ids": [],
+            "weather": {"name": "Invalid", "latitude": 100, "longitude": 0},
+        })
+
+    assert response.status_code == 422
+
+
+def test_action_executes_through_provider(tmp_path):
+    client, devices, _ = make_client(tmp_path)
+
+    response = client.post("/api/devices/light-1/actions", json={"kind": "light", "on": False})
+
+    assert response.status_code == 200
+    assert response.json() == {"success": True}
+    assert devices.actions == [("light-1", PanelAction(kind=DeviceKind.LIGHT, on=False))]
+
+
+def test_action_rejects_unknown_device(tmp_path):
+    client, _, _ = make_client(tmp_path)
+
+    response = client.post("/api/devices/missing/actions", json={"kind": "light", "on": True})
+
+    assert response.status_code == 404
+
+
+def test_dashboard_uses_saved_weather_location(tmp_path):
+    client, _, store = make_client(tmp_path)
+    client.put("/api/config", json={
+        "selected_device_ids": [],
+        "weather": {"name": "Dacha", "latitude": 56.01, "longitude": 38.02},
+    })
+
+    response = client.get("/api/dashboard")
+
+    assert response.status_code == 200
+    assert response.json()["weather"]["location_name"] == "Dacha"
+    assert store.load().weather.name == "Dacha"
+
+
+def test_serves_built_frontend_when_available(tmp_path):
+    static_dir = tmp_path / "static"
+    assets_dir = static_dir / "assets"
+    assets_dir.mkdir(parents=True)
+    (static_dir / "index.html").write_text("<p>HomeGate UI</p>")
+    (assets_dir / "app.js").write_text("console.log('ready')")
+    client, _, _ = make_client(tmp_path, static_dir=static_dir)
+
+    root = client.get("/")
+    asset = client.get("/assets/app.js")
+
+    assert root.status_code == 200
+    assert root.text == "<p>HomeGate UI</p>"
+    assert asset.status_code == 200
+    assert asset.text == "console.log('ready')"
