@@ -24,6 +24,22 @@ const dashboard: Dashboard = {
 };
 
 describe("DashboardView", () => {
+  it("shows an immediate loading state", () => {
+    const wrapper = mount(DashboardView, {
+      props: {
+        dashboard: null,
+        pendingActionIds: [],
+        error: null,
+        lastUpdated: null,
+        locale: "en",
+      },
+    });
+
+    const loading = wrapper.find('[role="status"]');
+    expect(loading.text()).toBe("Loading dashboard…");
+    expect(wrapper.classes()).toContain("background-night");
+  });
+
   it("shows weather and selected devices with touch controls", async () => {
     const wrapper = mount(DashboardView, {
       props: {
@@ -47,6 +63,11 @@ describe("DashboardView", () => {
     expect(wrapper.text()).not.toContain("Refreshes every");
     expect(wrapper.find('[data-testid="settings-button"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="fullscreen-button"]').exists()).toBe(true);
+    const power = wrapper.find('[data-testid="light-power"]');
+    expect(power.attributes("role")).toBe("switch");
+    expect(power.attributes("aria-checked")).toBe("true");
+    expect(power.classes()).toContain("ios-toggle");
+    expect(power.text()).toBe("");
 
     await wrapper.find('[data-testid="light-power"]').trigger("click");
     await wrapper.find('[data-testid="brightness"]').setValue(55);

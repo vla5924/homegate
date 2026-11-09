@@ -9,6 +9,7 @@ const emit = defineEmits<{ "open-settings": [] }>();
 
 const conditions = computed(() => {
   const code = props.weather.condition_code;
+  if (code === null) return "—";
   if (code === 0) return translate(props.locale, "weather.clear");
   if ([1, 2].includes(code)) return translate(props.locale, "weather.partlyCloudy");
   if (code === 3) return translate(props.locale, "weather.overcast");
@@ -43,7 +44,7 @@ const conditions = computed(() => {
       </p>
     </div>
     <dl>
-      <div><dt>{{ translate(locale, 'weather.humidity') }}</dt><dd>{{ weather.humidity }}%</dd></div>
+      <div><dt>{{ translate(locale, 'weather.humidity') }}</dt><dd>{{ weather.humidity === null ? "--" : `${weather.humidity}%` }}</dd></div>
       <div><dt>{{ translate(locale, 'weather.wind') }}</dt><dd>{{ weather.wind_speed.toFixed(1) }} m/s</dd></div>
     </dl>
     <p class="updated">

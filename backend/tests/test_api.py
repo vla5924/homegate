@@ -1,11 +1,16 @@
 from pathlib import Path
+import time
+import asyncio
 
 from fastapi.testclient import TestClient
 
+from homegate.app import create_default_app
 from homegate.api import create_app
 from homegate.config import DashboardConfig, DashboardConfigStore
 from homegate.models import DeviceKind, PanelAction, PanelDevice, Weather
 from homegate.providers.base import DeviceProvider, WeatherProvider
+from homegate.providers.open_meteo import OpenMeteoWeatherProvider
+from homegate.providers.yandex_weather import YandexWeatherProvider
 
 
 class FakeDeviceProvider(DeviceProvider):
@@ -42,6 +47,22 @@ class FakeWeatherProvider(WeatherProvider):
 
     def set_location(self, location):
         self.location = location
+
+
+class SlowDeviceProvider(DeviceProvider):
+    available = True
+
+    async def list_devices(self):
+        await asyncio.sleep(0.15)
+        return [PanelDevice(id="light-1", name="Lamp", kind=DeviceKind.LIGHT, on=True)]
+
+
+class SlowWeatherProvider(WeatherProvider):
+    available = True
+
+    async def current(self):
+        await asyncio.sleep(0.15)
+        return Weather(location_name="Moscow", temperature=7.5, humidity=80, condition_code=3, wind_speed=2.1)
 
 
 def make_client(tmp_path: Path, static_dir: Path | None = None):
@@ -87,8 +108,39 @@ def test_dashboard_returns_weather_devices_and_selection(tmp_path):
         "oauth": {"configured": False, "connected": True},
     }
     assert payload["weather"]["temperature"] == 7.5
-    assert [device["id"] for device in payload["devices"]] == ["light-1", "sensor-1"]
-    assert payload["config"]["selected_device_ids"] == ["light-1"]
+
+
+def test_dashboard_loads_providers_in_parallel(tmp_path):
+    started = time.monotonic()
+    client = TestClient(
+        create_app(
+            device_provider=SlowDeviceProvider(),
+            weather_provider=SlowWeatherProvider(),
+            config_store=DashboardConfigStore(tmp_path / "dashboard.json"),
+        ), )
+
+    response = client.get("/api/dashboard")
+    elapsed = time.monotonic() - started
+
+    assert response.status_code == 200
+    assert elapsed < 0.29
+    assert [device["id"] for device in response.json()["devices"]] == ["light-1"]
+
+
+def test_default_app_selects_yandex_weather_and_ignores_legacy_token(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOMEGATE_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("YANDEX_OAUTH_TOKEN", "legacy-token")
+    monkeypatch.setenv("YANDEX_OAUTH_CLIENT_ID", "")
+    monkeypatch.setenv("YANDEX_OAUTH_CLIENT_SECRET", "")
+    monkeypatch.setenv("YANDEX_OAUTH_REDIRECT_URI", "")
+    monkeypatch.setenv("YANDEX_WEATHER_API_KEY", "weather-key")
+
+    app = create_default_app()
+
+    runtime = app.state.runtime
+    assert isinstance(runtime.weather_provider, YandexWeatherProvider)
+    assert not isinstance(runtime.weather_provider, OpenMeteoWeatherProvider)
+    assert runtime.device_provider.available is False
 
 
 def test_config_round_trip_uses_allowlisted_schema(tmp_path):

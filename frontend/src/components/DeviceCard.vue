@@ -41,14 +41,18 @@ const kindLabels = {
       </div>
       <button
         v-if="device.on !== null"
-        class="glass-button power-button"
+        class="ios-toggle"
         type="button"
         data-testid="light-power"
-        :aria-pressed="device.on === true"
+        role="switch"
+        :aria-checked="device.on === true"
         :aria-label="device.on ? `${translate(locale, 'device.turnOff')} ${device.name}` : `${translate(locale, 'device.turnOn')} ${device.name}`"
         @click.stop="emit('toggle')"
       >
-        {{ device.on ? translate(locale, 'device.on') : translate(locale, 'device.off') }}
+        <span
+          class="ios-toggle-knob"
+          aria-hidden="true"
+        />
       </button>
     </header>
 
@@ -143,6 +147,45 @@ header {
   justify-content: space-between;
   align-items: flex-start;
   gap: 12px;
+}
+
+.ios-toggle {
+  flex: none;
+  width: 62px;
+  min-width: 62px;
+  height: 38px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  padding: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.1)),
+    rgba(8, 12, 24, 0.5);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  touch-action: manipulation;
+}
+
+.ios-toggle[aria-checked="true"] {
+  border-color: rgba(125, 211, 252, 0.72);
+  background:
+    linear-gradient(180deg, rgba(147, 197, 253, 0.92), rgba(59, 130, 246, 0.86));
+  box-shadow: inset 0 2px 8px rgba(37, 99, 235, 0.28), 0 8px 20px rgba(59, 130, 246, 0.2);
+}
+
+.ios-toggle-knob {
+  display: block;
+  width: 30px;
+  height: 30px;
+  margin: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffffff, #e9eef5);
+  box-shadow: 0 4px 10px rgba(4, 8, 18, 0.35);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ios-toggle[aria-checked="true"] .ios-toggle-knob {
+  transform: translateX(24px);
 }
 
 h2 {

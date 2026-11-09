@@ -79,7 +79,15 @@ function selectedDevices(): PanelDevice[] {
       {{ error }}
     </p>
     <p
-      v-else-if="dashboard && !dashboard.status.providers.devices"
+      v-else-if="dashboard === null"
+      class="loading-panel glass-panel"
+      role="status"
+      aria-live="polite"
+    >
+      {{ translate(locale, 'common.loading') }}
+    </p>
+    <p
+      v-else-if="dashboard !== null && !dashboard.status.providers.devices"
       class="notice glass-panel"
     >
       {{ translate(locale, 'error.yandexMissing') }}
@@ -133,6 +141,12 @@ function selectedDevices(): PanelDevice[] {
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+
+.loading-panel {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.72);
+  text-align: center;
 }
 
 .dashboard-header h1 {

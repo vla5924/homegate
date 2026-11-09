@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import json
 import logging
+import time
+from collections.abc import Callable
 from typing import Any
 
 import httpx
@@ -20,20 +22,31 @@ class YandexIotProvider(DeviceProvider):
         token: str,
         transport: httpx.AsyncBaseTransport | None = None,
         base_url: str = "https://api.iot.yandex.net",
+        cache_ttl_seconds: float = 60.0,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.token = token.strip()
         self.available = bool(self.token)
         self.base_url = base_url.rstrip("/")
         self.normalizer = YandexDeviceNormalizer()
+        self.cache_ttl_seconds = cache_ttl_seconds
+        self.clock = clock
+        self._cached_devices: list[PanelDevice] | None = None
+        self._cache_expires_at = 0.0
+        self._failure_retry_at = 0.0
         self._client = httpx.AsyncClient(
             base_url=self.base_url,
             headers={"Authorization": f"Bearer {self.token}"},
             transport=transport,
-            timeout=httpx.Timeout(10.0),
+            timeout=httpx.Timeout(3.0),
         )
 
     async def list_devices(self) -> list[PanelDevice]:
         if not self.available:
+            return []
+        if self._cached_devices is not None and self.clock() < self._cache_expires_at:
+            return self._cached_devices
+        if self.clock() < self._failure_retry_at:
             return []
         try:
             response = await self._client.get("/v1.0/user/info")
@@ -41,6 +54,9 @@ class YandexIotProvider(DeviceProvider):
             payload = response.json()
         except (httpx.HTTPError, ValueError) as error:
             logger.warning("Yandex device discovery failed: %s", error)
+            if self._cached_devices is not None:
+                return self._cached_devices
+            self._failure_retry_at = self.clock() + 300.0
             return []
 
         devices: list[PanelDevice] = []
@@ -48,6 +64,9 @@ class YandexIotProvider(DeviceProvider):
             normalized = self.normalizer.normalize(item)
             if normalized is not None:
                 devices.append(normalized)
+        self._cached_devices = devices
+        self._cache_expires_at = self.clock() + self.cache_ttl_seconds
+        self._failure_retry_at = 0.0
         return devices
 
     async def execute(self, device_id: str, action: PanelAction) -> bool:
@@ -75,6 +94,9 @@ class YandexIotProvider(DeviceProvider):
         self.token = token.strip()
         self.available = bool(self.token)
         self._client.headers["Authorization"] = f"Bearer {self.token}"
+        self._cached_devices = None
+        self._cache_expires_at = 0.0
+        self._failure_retry_at = 0.0
 
     @staticmethod
     def _action_succeeded(device_id: str, payload: dict[str, Any]) -> bool:

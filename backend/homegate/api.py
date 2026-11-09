@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+import asyncio
 from pathlib import Path
 from typing import AsyncIterator
 
@@ -98,8 +99,10 @@ def create_app(
 
     @app.get("/api/dashboard")
     async def get_dashboard() -> dict[str, object]:
-        devices = await runtime.device_provider.list_devices()
-        weather = await runtime.current_weather()
+        devices, weather = await asyncio.gather(
+            runtime.device_provider.list_devices(),
+            runtime.current_weather(),
+        )
         return {
             "status": status(),
             "config": runtime.config_store.load().model_dump(mode="json"),

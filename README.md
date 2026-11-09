@@ -1,6 +1,6 @@
 # HomeGate
 
-HomeGate is a touch-first control panel for a 7-inch 1024×600 Raspberry Pi display. It integrates the official Yandex Smart Home device API with Open-Meteo weather and leaves a provider interface for direct Xiaomi/Midea adapters.
+HomeGate is a touch-first control panel for a 7-inch 1024×600 Raspberry Pi display. It integrates the official Yandex Smart Home device API, Yandex Weather (with an Open-Meteo fallback), and leaves a provider interface for direct Xiaomi/Midea adapters.
 
 ## Features
 
@@ -57,7 +57,7 @@ For a Raspberry Pi 5 or another Docker host on your local network:
 
 ```bash
 cp .env.example .env
-# Put OAuth credentials in .env
+# Put OAuth and Yandex Weather credentials in .env
 docker compose up -d --build
 ```
 
@@ -97,7 +97,7 @@ The backend calls:
 Weather location is stored in `backend/data/dashboard.json`; no secret is written there or exposed to the browser.
 Language, clock timezones, background mode, weather location, refresh interval, and visible devices are edited through dialogs opened from their corresponding tiles. Account, language, and background settings are in the account dialog.
 
-The browser receives only the authorization URL and connection status. The client secret and access token remain server-side; the token is persisted in `oauth-token.json` with mode `0600`. You can disconnect from the account dialog. `YANDEX_OAUTH_TOKEN` remains an optional fallback.
+The browser receives only the authorization URL and connection status. The client secret and access token remain server-side; the token is persisted in `oauth-token.json` with mode `0600`. You can disconnect from the account dialog. The legacy `YANDEX_OAUTH_TOKEN` fallback is no longer supported.
 
 ## Configuration
 
@@ -109,16 +109,18 @@ set -a; source .env; set +a
 
 | Variable | Purpose |
 | --- | --- |
-| `YANDEX_OAUTH_TOKEN` | Optional pre-generated token fallback |
 | `YANDEX_OAUTH_CLIENT_ID` | Enables browser-based Yandex OAuth |
 | `YANDEX_OAUTH_CLIENT_SECRET` | Enables browser-based Yandex OAuth; server-side only |
 | `YANDEX_OAUTH_REDIRECT_URI` | Must match the URI registered with Yandex |
+| `YANDEX_WEATHER_API_KEY` | Enables Yandex Weather; Open-Meteo is used when unset |
 | `HOMEGATE_DATA_DIR` | Dashboard config directory, default `backend/data` |
 | `HOMEGATE_FRONTEND_DIST` | Override the built frontend directory |
 
 The initial weather location can also be set with `HOMEGATE_WEATHER_NAME`, `HOMEGATE_WEATHER_LATITUDE`, and `HOMEGATE_WEATHER_LONGITUDE`; after first startup, the UI setting is persisted.
 
-For Docker Compose, `HOMEGATE_DATA_DIR` and `HOMEGATE_FRONTEND_DIST` are set inside the image to `/data` and `/app/frontend/dist`; the `.env` file only needs OAuth credentials and optional initial weather values.
+For Docker Compose, `HOMEGATE_DATA_DIR` and `HOMEGATE_FRONTEND_DIST` are set inside the image to `/data` and `/app/frontend/dist`; the `.env` file only needs OAuth, Yandex Weather, and optional initial weather values.
+
+Yandex Weather personal keys have hard daily and monthly limits. HomeGate caches successful Yandex Weather responses for one hour, even when the dashboard refresh interval is shorter, to avoid spending the 30 daily requests too quickly. Failed requests are retried no more often than every 15 minutes, and restarting the service clears the in-memory cache. Free-role keys provide temperature and wind speed; humidity and condition are shown as unavailable.
 
 ## Verification
 
@@ -141,7 +143,7 @@ The local hooks run ESLint and `vue-tsc` on frontend changes. Vitest and backend
 
 - **Xiaomi/Mijia:** the preferred direct path is local LAN control with `python-miio` because Xiaomi cloud APIs are unofficial. Install the optional `xiaomi-local` extra and add a provider in `backend/homegate/providers/`.
 - **Midea:** use a Midea device linked to Yandex first; a direct adapter can implement the same `DeviceProvider` interface.
-- **Weather:** Open-Meteo is built in; a Yandex Weather API client can implement `WeatherProvider`.
+- **Weather:** Yandex Weather is used when `YANDEX_WEATHER_API_KEY` is configured; otherwise Open-Meteo is the fallback.
 
 ## Safety
 

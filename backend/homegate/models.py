@@ -44,6 +44,6 @@ class PanelAction(BaseModel):
 class Weather(BaseModel):
     location_name: str
     temperature: float
-    humidity: int
-    condition_code: int
+    humidity: int | None = None
+    condition_code: int | None = None
     wind_speed: float

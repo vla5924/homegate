@@ -19,8 +19,8 @@ export interface PanelDevice {
 export interface Weather {
   location_name: string;
   temperature: number;
-  humidity: number;
-  condition_code: number;
+  humidity: number | null;
+  condition_code: number | null;
   wind_speed: number;
 }
 

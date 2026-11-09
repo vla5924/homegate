@@ -1,8 +1,11 @@
 import httpx
 
+from homegate.config import WeatherLocation
+
 from homegate.models import DeviceKind, PanelAction
 from homegate.providers.base import DeviceProvider, WeatherProvider
 from homegate.providers.open_meteo import OpenMeteoWeatherProvider
+from homegate.providers.yandex_weather import YandexWeatherProvider
 from homegate.providers.yandex import YandexIotProvider
 
 
@@ -76,6 +79,53 @@ async def test_yandex_provider_lists_supported_devices():
     }]
 
 
+async def test_yandex_provider_caches_device_discovery():
+    requests = 0
+    clock = {"now": 100.0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal requests
+        requests += 1
+        _ = request
+        return httpx.Response(200, json={"devices": []})
+
+    provider = YandexIotProvider(
+        token="token",
+        transport=httpx.MockTransport(handler),
+        cache_ttl_seconds=60,
+        clock=lambda: clock["now"],
+    )
+
+    await provider.list_devices()
+    await provider.list_devices()
+    clock["now"] = 161.0
+    await provider.list_devices()
+
+    assert requests == 2
+
+
+async def test_yandex_provider_backs_off_after_discovery_failure():
+    requests = 0
+    clock = {"now": 100.0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal requests
+        requests += 1
+        _ = request
+        return httpx.Response(503)
+
+    provider = YandexIotProvider(
+        token="token",
+        transport=httpx.MockTransport(handler),
+        clock=lambda: clock["now"],
+    )
+
+    assert await provider.list_devices() == []
+    clock["now"] = 399.0
+    assert await provider.list_devices() == []
+    assert requests == 1
+
+
 async def test_yandex_provider_is_unavailable_without_token():
     provider = YandexIotProvider(token="")
 
@@ -142,6 +192,101 @@ async def test_open_meteo_maps_current_weather():
     assert weather.humidity == 76
     assert weather.condition_code == 61
     assert weather.wind_speed == 3.2
+
+
+async def test_yandex_weather_maps_graphql_response():
+    requests: list[httpx.Request] = []
+    import json
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(
+            200,
+            json={
+                "data": {
+                    "weatherByPoint": {
+                        "now": {
+                            "temperature": 13.5,
+                            "windSpeed": 5.2,
+                        },
+                    },
+                },
+            },
+        )
+
+    provider = YandexWeatherProvider(
+        api_key="weather-key",
+        transport=httpx.MockTransport(handler),
+    )
+    provider.set_location(WeatherLocation(name="Moscow", latitude=55.75, longitude=37.61), )
+
+    weather = await provider.current()
+
+    assert weather is not None
+    assert weather.location_name == "Moscow"
+    assert weather.temperature == 13.5
+    assert weather.humidity is None
+    assert weather.wind_speed == 5.2
+    assert weather.condition_code is None
+    assert requests[0].url == "https://api.weather.yandex.ru/graphql/query"
+    assert requests[0].headers["X-Yandex-Weather-Key"] == "weather-key"
+    assert json.loads(requests[0].read())["query"] == ("query Weather($request: PointInput!) {"
+                                                       " weatherByPoint(request: $request) {"
+                                                       " now { temperature windSpeed }"
+                                                       " } }")
+
+
+async def test_yandex_weather_uses_long_cache_for_daily_quota():
+    requests = 0
+    clock = {"now": 100.0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal requests
+        requests += 1
+        _ = request
+        return httpx.Response(
+            200,
+            json={"data": {"weatherByPoint": {"now": {
+                "temperature": 13.5,
+                "windSpeed": 5.2,
+            }}}},
+        )
+
+    provider = YandexWeatherProvider(
+        api_key="weather-key",
+        transport=httpx.MockTransport(handler),
+        clock=lambda: clock["now"],
+    )
+    provider.set_location(WeatherLocation(name="Moscow", latitude=55.75, longitude=37.61))
+
+    await provider.current()
+    clock["now"] = 3599.0
+    await provider.current()
+
+    assert requests == 1
+
+
+async def test_yandex_weather_backs_off_after_failure():
+    requests = 0
+    clock = {"now": 100.0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal requests
+        requests += 1
+        _ = request
+        return httpx.Response(200, json={"data": None, "errors": [{"message": "access denied"}]})
+
+    provider = YandexWeatherProvider(
+        api_key="weather-key",
+        transport=httpx.MockTransport(handler),
+        clock=lambda: clock["now"],
+    )
+    provider.set_location(WeatherLocation(name="Moscow", latitude=55.75, longitude=37.61))
+
+    assert await provider.current() is None
+    clock["now"] = 899.0
+    assert await provider.current() is None
+    assert requests == 1
 
 
 async def test_open_meteo_is_unavailable_with_invalid_coordinates():
