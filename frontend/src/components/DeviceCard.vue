@@ -1,19 +1,22 @@
 <script setup lang="ts">
 import type { PanelDevice } from "../types";
+import type { Locale } from "../types";
+import { translate } from "../i18n";
 
-defineProps<{ device: PanelDevice; pending: boolean }>();
+defineProps<{ device: PanelDevice; pending: boolean; locale: Locale }>();
 const emit = defineEmits<{
   toggle: [];
   brightness: [value: number];
   mode: [value: string];
   pause: [value: boolean];
+  "open-settings": [];
 }>();
 
 const kindLabels = {
-  light: "Light",
-  climate_sensor: "Climate",
-  purifier: "Purifier",
-  vacuum: "Vacuum",
+  light: "device.light",
+  climate_sensor: "device.climate",
+  purifier: "device.purifier",
+  vacuum: "device.vacuum",
 } as const;
 </script>
 
@@ -21,11 +24,18 @@ const kindLabels = {
   <article
     class="device-card glass-panel"
     :class="{ active: device.on === true }"
+    :data-testid="`device-tile-${device.id}`"
+    role="button"
+    tabindex="0"
+    :aria-label="device.name"
+    @click="emit('open-settings')"
+    @keydown.enter="emit('open-settings')"
+    @keydown.space.prevent="emit('open-settings')"
   >
     <header>
       <div>
         <p class="kind">
-          {{ kindLabels[device.kind] }}
+          {{ translate(locale, kindLabels[device.kind]) }}
         </p>
         <h2>{{ device.name }}</h2>
       </div>
@@ -35,10 +45,10 @@ const kindLabels = {
         type="button"
         data-testid="light-power"
         :aria-pressed="device.on === true"
-        :aria-label="device.on ? `Turn off ${device.name}` : `Turn on ${device.name}`"
-        @click="emit('toggle')"
+        :aria-label="device.on ? `${translate(locale, 'device.turnOff')} ${device.name}` : `${translate(locale, 'device.turnOn')} ${device.name}`"
+        @click.stop="emit('toggle')"
       >
-        {{ device.on ? "On" : "Off" }}
+        {{ device.on ? translate(locale, 'device.on') : translate(locale, 'device.off') }}
       </button>
     </header>
 
@@ -46,15 +56,16 @@ const kindLabels = {
       v-if="device.kind === 'climate_sensor'"
       class="readings"
     >
-      <div><dt>Temperature</dt><dd>{{ device.temperature?.toFixed(1) ?? "--" }}°</dd></div>
-      <div><dt>Humidity</dt><dd>{{ device.humidity ?? "--" }}%</dd></div>
+      <div><dt>{{ translate(locale, 'device.temperature') }}</dt><dd>{{ device.temperature?.toFixed(1) ?? "--" }}°</dd></div>
+      <div><dt>{{ translate(locale, 'device.humidity') }}</dt><dd>{{ device.humidity ?? "--" }}%</dd></div>
     </dl>
 
     <label
       v-if="device.brightness !== null || device.kind === 'light'"
       class="slider-row"
+      @click.stop
     >
-      <span>Brightness</span>
+      <span>{{ translate(locale, 'device.brightness') }}</span>
       <input
         data-testid="brightness"
         type="range"
@@ -71,7 +82,7 @@ const kindLabels = {
       v-if="device.modes.length"
       class="mode-row"
       role="group"
-      aria-label="Mode"
+      :aria-label="translate(locale, 'device.settings')"
     >
       <button
         v-for="mode in device.modes"
@@ -79,7 +90,7 @@ const kindLabels = {
         class="glass-button mode-button"
         :class="{ selected: device.mode === mode }"
         type="button"
-        @click="emit('mode', mode)"
+        @click.stop="emit('mode', mode)"
       >
         {{ mode }}
       </button>
@@ -92,26 +103,26 @@ const kindLabels = {
       <button
         class="glass-button"
         type="button"
-        @click="emit('pause', false)"
+        @click.stop="emit('pause', false)"
       >
-        Resume
+        {{ translate(locale, 'device.resume') }}
       </button>
       <button
         class="glass-button"
         type="button"
-        @click="emit('pause', true)"
+        @click.stop="emit('pause', true)"
       >
-        Pause
+        {{ translate(locale, 'device.pause') }}
       </button>
     </div>
 
     <footer v-if="device.battery_level !== null">
-      Battery {{ device.battery_level }}%
+      {{ translate(locale, 'device.battery') }} {{ device.battery_level }}%
     </footer>
     <span
       v-if="pending"
       class="pending"
-    >Saving…</span>
+    >{{ translate(locale, 'device.saving') }}</span>
   </article>
 </template>
 

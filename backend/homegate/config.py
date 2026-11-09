@@ -32,6 +32,7 @@ class DashboardConfig(BaseModel):
         max_length=8,
     )
     background_mode: Literal["auto", "morning", "afternoon", "evening", "night"] = "auto"
+    locale: Literal["en", "ru"] = "en"
 
     @field_validator("clock_timezones")
     @classmethod

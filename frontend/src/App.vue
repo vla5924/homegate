@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted } from "vue";
 import DashboardView from "./components/DashboardView.vue";
-import SettingsPanel from "./components/SettingsPanel.vue";
+import AccountDialog from "./components/AccountDialog.vue";
+import ClockSettingsDialog from "./components/ClockSettingsDialog.vue";
+import DeviceSettingsDialog from "./components/DeviceSettingsDialog.vue";
+import WeatherSettingsDialog from "./components/WeatherSettingsDialog.vue";
 import { createDashboardStore } from "./stores/dashboard";
 import type { PanelDevice } from "./types";
 
@@ -52,6 +55,15 @@ function saveSettings(config: Parameters<typeof store.saveConfig>[0]): void {
   void store.saveConfig(config);
 }
 
+function openAccountSettings(): void {
+  store.state.activeDialog = "account";
+}
+
+function openDeviceSettings(device: Parameters<typeof toggle>[0]): void {
+  store.state.activeDialog = "device";
+  store.state.activeDeviceId = device.id;
+}
+
 function toggleFullscreen(): void {
   if (document.fullscreenElement) void document.exitFullscreen();
   else void document.documentElement.requestFullscreen();
@@ -86,20 +98,48 @@ function scheduleRefresh(): void {
     :dashboard="store.state.dashboard"
     :pending-action-ids="store.state.pendingActionIds"
     :error="store.state.error"
-    :settings-open="store.state.settingsOpen"
     :last-updated="store.state.lastUpdated"
+    :locale="store.state.dashboard?.config.locale ?? 'en'"
     @toggle="toggle"
     @brightness="setBrightness"
     @mode="setMode"
     @pause="setPause"
-    @open-settings="store.state.settingsOpen = true"
+    @open-account-settings="openAccountSettings"
+    @open-weather-settings="store.state.activeDialog = 'weather'"
+    @open-clock-settings="store.state.activeDialog = 'clock'"
+    @open-device-settings="openDeviceSettings"
     @toggle-fullscreen="toggleFullscreen"
   />
-  <SettingsPanel
-    v-if="store.state.settingsOpen && store.state.dashboard"
+  <WeatherSettingsDialog
+    v-if="store.state.activeDialog === 'weather' && store.state.dashboard"
     :config="store.state.dashboard.config"
-    :devices="store.state.dashboard.devices"
+    :locale="store.state.dashboard.config.locale"
     @save="saveSettings"
-    @close="store.state.settingsOpen = false"
+    @close="store.state.activeDialog = null"
+  />
+  <ClockSettingsDialog
+    v-if="store.state.activeDialog === 'clock' && store.state.dashboard"
+    :config="store.state.dashboard.config"
+    :locale="store.state.dashboard.config.locale"
+    @save="saveSettings"
+    @close="store.state.activeDialog = null"
+  />
+  <DeviceSettingsDialog
+    v-if="store.state.activeDialog === 'device' && store.state.dashboard"
+    :config="store.state.dashboard.config"
+    :device="store.state.dashboard.devices.find((device) => device.id === store.state.activeDeviceId) ?? store.state.dashboard.devices[0]"
+    :locale="store.state.dashboard.config.locale"
+    :on-dashboard="store.state.dashboard.config.selected_device_ids.includes(store.state.activeDeviceId ?? '')"
+    @save="saveSettings"
+    @close="store.state.activeDialog = null"
+  />
+  <AccountDialog
+    v-if="store.state.activeDialog === 'account' && store.state.dashboard"
+    :config="store.state.dashboard.config"
+    :oauth="store.state.dashboard.status.oauth"
+    @save="saveSettings"
+    @close="store.state.activeDialog = null"
+    @start-oauth="() => void store.startOAuth()"
+    @logout="() => void store.logoutOAuth()"
   />
 </template>

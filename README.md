@@ -57,7 +57,7 @@ For a Raspberry Pi 5 or another Docker host on your local network:
 
 ```bash
 cp .env.example .env
-# Put your Yandex OAuth token in .env
+# Put OAuth credentials in .env
 docker compose up -d --build
 ```
 
@@ -78,14 +78,16 @@ The image is built in two stages: Node builds the Vue bundle, then a Python 3.12
 
 ### Timezones and themes
 
-The dashboard includes a world clock, configurable weather refresh interval, and automatic or manual morning/afternoon/evening/night gradients. These settings are saved in dashboard config and edited from the settings dialog. Timezones use IANA identifiers such as `Europe/Moscow` and `Asia/Shanghai`.
+The dashboard includes a world clock, configurable weather refresh interval, and automatic or manual morning/afternoon/evening/night gradients. Tile-specific dialogs edit these settings. Timezones use IANA identifiers such as `Europe/Moscow` and `Asia/Shanghai`.
 
 ## Yandex Smart Home setup
 
 1. Create an OAuth app at <https://oauth.yandex.ru/client/new/>.
 2. Request the `iot:view` and `iot:control` scopes.
-3. Generate a user token and provide it as `YANDEX_OAUTH_TOKEN`.
-4. Link your lights, climate sensors, purifier, and vacuum in Yandex Smart Home.
+3. Set the redirect URI to the same value as `YANDEX_OAUTH_REDIRECT_URI`, for example `http://127.0.0.1:8000/api/auth/callback`.
+4. Set `YANDEX_OAUTH_CLIENT_ID`, `YANDEX_OAUTH_CLIENT_SECRET`, and `YANDEX_OAUTH_REDIRECT_URI`.
+5. Open the account dialog in the UI and choose **Log in with Yandex**.
+6. Link your lights, climate sensors, purifier, and vacuum in Yandex Smart Home.
 
 The backend calls:
 
@@ -93,6 +95,9 @@ The backend calls:
 - `POST https://api.iot.yandex.net/v1.0/devices/actions`
 
 Weather location is stored in `backend/data/dashboard.json`; no secret is written there or exposed to the browser.
+Language, clock timezones, background mode, weather location, refresh interval, and visible devices are edited through dialogs opened from their corresponding tiles. Account, language, and background settings are in the account dialog.
+
+The browser receives only the authorization URL and connection status. The client secret and access token remain server-side; the token is persisted in `oauth-token.json` with mode `0600`. You can disconnect from the account dialog. `YANDEX_OAUTH_TOKEN` remains an optional fallback.
 
 ## Configuration
 
@@ -104,13 +109,16 @@ set -a; source .env; set +a
 
 | Variable | Purpose |
 | --- | --- |
-| `YANDEX_OAUTH_TOKEN` | Required for Yandex device access |
+| `YANDEX_OAUTH_TOKEN` | Optional pre-generated token fallback |
+| `YANDEX_OAUTH_CLIENT_ID` | Enables browser-based Yandex OAuth |
+| `YANDEX_OAUTH_CLIENT_SECRET` | Enables browser-based Yandex OAuth; server-side only |
+| `YANDEX_OAUTH_REDIRECT_URI` | Must match the URI registered with Yandex |
 | `HOMEGATE_DATA_DIR` | Dashboard config directory, default `backend/data` |
 | `HOMEGATE_FRONTEND_DIST` | Override the built frontend directory |
 
 The initial weather location can also be set with `HOMEGATE_WEATHER_NAME`, `HOMEGATE_WEATHER_LATITUDE`, and `HOMEGATE_WEATHER_LONGITUDE`; after first startup, the UI setting is persisted.
 
-For Docker Compose, `HOMEGATE_DATA_DIR` and `HOMEGATE_FRONTEND_DIST` are set inside the image to `/data` and `/app/frontend/dist`; the `.env` file only needs the token and optional initial weather values.
+For Docker Compose, `HOMEGATE_DATA_DIR` and `HOMEGATE_FRONTEND_DIST` are set inside the image to `/data` and `/app/frontend/dist`; the `.env` file only needs OAuth credentials and optional initial weather values.
 
 ## Verification
 

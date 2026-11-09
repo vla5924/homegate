@@ -65,6 +65,7 @@ def test_status_exposes_configuration_without_secrets(tmp_path):
     assert response.status_code == 200
     assert response.json() == {
         "providers": {"devices": True, "weather": True},
+        "oauth": {"configured": False, "connected": True},
         "dashboard": DashboardConfig().model_dump(mode="json"),
     }
 
@@ -81,7 +82,10 @@ def test_dashboard_returns_weather_devices_and_selection(tmp_path):
 
     assert response.status_code == 200
     payload = response.json()
-    assert payload["status"] == {"providers": {"devices": True, "weather": True}}
+    assert payload["status"] == {
+        "providers": {"devices": True, "weather": True},
+        "oauth": {"configured": False, "connected": True},
+    }
     assert payload["weather"]["temperature"] == 7.5
     assert [device["id"] for device in payload["devices"]] == ["light-1", "sensor-1"]
     assert payload["config"]["selected_device_ids"] == ["light-1"]
@@ -98,6 +102,7 @@ def test_config_round_trip_uses_allowlisted_schema(tmp_path):
             {"label": "Beijing", "zone": "Asia/Shanghai"},
         ],
         "background_mode": "evening",
+        "locale": "en",
     }
 
     saved = client.put("/api/config", json=payload)

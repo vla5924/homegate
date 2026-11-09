@@ -31,6 +31,7 @@ export interface WeatherLocation {
 }
 
 export type BackgroundMode = "auto" | "morning" | "afternoon" | "evening" | "night";
+export type Locale = "en" | "ru";
 
 export interface ClockTimezone {
   label: string;
@@ -43,6 +44,7 @@ export interface DashboardConfig {
   weather_refresh_seconds: number;
   clock_timezones: ClockTimezone[];
   background_mode: BackgroundMode;
+  locale: Locale;
 }
 
 export interface ProviderStatus {
@@ -50,8 +52,13 @@ export interface ProviderStatus {
   weather: boolean;
 }
 
+export interface OAuthStatus {
+  configured: boolean;
+  connected: boolean;
+}
+
 export interface Dashboard {
-  status: { providers: ProviderStatus };
+  status: { providers: ProviderStatus; oauth: OAuthStatus };
   config: DashboardConfig;
   devices: PanelDevice[];
   weather: Weather | null;

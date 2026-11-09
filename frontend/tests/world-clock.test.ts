@@ -10,6 +10,7 @@ describe("WorldClock", () => {
           { label: "Moscow", zone: "Europe/Moscow" },
           { label: "Beijing", zone: "Asia/Shanghai" },
         ],
+        locale: "en",
       },
     });
 

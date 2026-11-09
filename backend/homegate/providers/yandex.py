@@ -71,6 +71,11 @@ class YandexIotProvider(DeviceProvider):
     async def aclose(self) -> None:
         await self._client.aclose()
 
+    def set_token(self, token: str) -> None:
+        self.token = token.strip()
+        self.available = bool(self.token)
+        self._client.headers["Authorization"] = f"Bearer {self.token}"
+
     @staticmethod
     def _action_succeeded(device_id: str, payload: dict[str, Any]) -> bool:
         if payload.get("status") != "ok":

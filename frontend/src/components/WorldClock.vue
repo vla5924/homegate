@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import type { ClockTimezone } from "../types";
+import type { Locale } from "../types";
+import { translate } from "../i18n";
 
-const props = defineProps<{ timezones: ClockTimezone[] }>();
+const props = defineProps<{ timezones: ClockTimezone[]; locale: Locale }>();
+const emit = defineEmits<{ "open-settings": [] }>();
 const now = ref(new Date());
 let timer: number | undefined;
 
@@ -29,9 +32,15 @@ onBeforeUnmount(() => {
 <template>
   <section
     class="world-clock glass-panel"
-    aria-label="World time"
+    :aria-label="translate(props.locale, 'clock.title')"
+    data-testid="clock-tile"
+    role="button"
+    tabindex="0"
+    @click="emit('open-settings')"
+    @keydown.enter="emit('open-settings')"
+    @keydown.space.prevent="emit('open-settings')"
   >
-    <p>World time</p>
+    <p>{{ translate(props.locale, 'clock.title') }}</p>
     <dl>
       <div
         v-for="timezone in times"

@@ -6,7 +6,8 @@ export interface DashboardState {
   lastUpdated: Date | null;
   pendingActionIds: string[];
   error: string | null;
-  settingsOpen: boolean;
+  activeDialog: "account" | "weather" | "clock" | "device" | null;
+  activeDeviceId: string | null;
 }
 
 export function createDashboardStore() {
@@ -16,7 +17,8 @@ export function createDashboardStore() {
     lastUpdated: null,
     pendingActionIds: [],
     error: null,
-    settingsOpen: false,
+    activeDialog: null,
+    activeDeviceId: null,
   });
 
   async function load(): Promise<void> {
@@ -36,7 +38,8 @@ export function createDashboardStore() {
     });
     if (!response.ok) throw new Error("Unable to save settings");
     await load();
-    state.settingsOpen = false;
+    state.activeDialog = null;
+    state.activeDeviceId = null;
   }
 
   async function executeAction(device: PanelDevice, action: PanelAction): Promise<void> {
@@ -60,11 +63,32 @@ export function createDashboardStore() {
     }
   }
 
+  async function startOAuth(): Promise<void> {
+    const response = await fetch("/api/auth/start", { method: "POST" });
+    if (!response.ok) {
+      state.error = "OAuth is not configured";
+      return;
+    }
+    const payload = (await response.json()) as { authorization_url: string };
+    window.location.assign(payload.authorization_url);
+  }
+
+  async function logoutOAuth(): Promise<void> {
+    const response = await fetch("/api/auth/logout", { method: "POST" });
+    if (!response.ok) {
+      state.error = "Unable to log out";
+      return;
+    }
+    await load();
+  }
+
   return {
     state,
     load,
     saveConfig,
     executeAction,
+    startOAuth,
+    logoutOAuth,
     setRefreshChanged(callback: () => void): void {
       refreshChanged = callback;
     },

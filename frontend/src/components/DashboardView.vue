@@ -5,13 +5,15 @@ import { backgroundClass } from "../backgrounds";
 import DeviceCard from "./DeviceCard.vue";
 import WorldClock from "./WorldClock.vue";
 import WeatherCard from "./WeatherCard.vue";
+import { translate } from "../i18n";
+import type { Locale } from "../types";
 
 const props = defineProps<{
   dashboard: Dashboard | null;
   pendingActionIds: string[];
   error: string | null;
-  settingsOpen: boolean;
   lastUpdated: Date | null;
+  locale: Locale;
 }>();
 
 const emit = defineEmits<{
@@ -20,7 +22,10 @@ const emit = defineEmits<{
   mode: [device: PanelDevice, value: string];
   pause: [device: PanelDevice, value: boolean];
   "toggle-fullscreen": [];
-  "open-settings": [];
+  "open-account-settings": [];
+  "open-weather-settings": [];
+  "open-clock-settings": [];
+  "open-device-settings": [device: PanelDevice];
 }>();
 
 const supportedKinds = new Set(["light", "climate_sensor", "purifier", "vacuum"]);
@@ -53,16 +58,16 @@ function selectedDevices(): PanelDevice[] {
         @click="emit('toggle-fullscreen')"
       >
         <span aria-hidden="true">⛶</span>
-        <span class="sr-only">Toggle fullscreen</span>
+        <span class="sr-only">{{ translate(locale, 'common.fullscreen') }}</span>
       </button>
       <button
         class="glass-button icon-button"
         type="button"
         data-testid="settings-button"
-        @click="emit('open-settings')"
+        @click="emit('open-account-settings')"
       >
         <span aria-hidden="true">⚙</span>
-        <span class="sr-only">Settings</span>
+        <span class="sr-only">{{ translate(locale, 'account.title') }}</span>
       </button>
     </div>
 
@@ -77,17 +82,21 @@ function selectedDevices(): PanelDevice[] {
       v-else-if="dashboard && !dashboard.status.providers.devices"
       class="notice glass-panel"
     >
-      Yandex Smart Home is not configured. Add YANDEX_OAUTH_TOKEN on the server.
+      {{ translate(locale, 'error.yandexMissing') }}
     </p>
 
     <WeatherCard
       v-if="dashboard?.weather"
       :weather="dashboard.weather"
       :last-updated="lastUpdated"
+      :locale="locale"
+      @open-settings="emit('open-weather-settings')"
     />
     <WorldClock
       v-if="dashboard?.config.clock_timezones.length"
       :timezones="dashboard.config.clock_timezones"
+      :locale="locale"
+      @open-settings="emit('open-clock-settings')"
     />
     <section
       class="device-grid"
@@ -98,17 +107,14 @@ function selectedDevices(): PanelDevice[] {
         :key="device.id"
         :device="device"
         :pending="pendingActionIds.includes(device.id)"
+        :locale="locale"
         @toggle="emit('toggle', device)"
         @brightness="(value) => emit('brightness', device, value)"
         @mode="(value) => emit('mode', device, value)"
         @pause="(value) => emit('pause', device, value)"
+        @open-settings="emit('open-device-settings', device)"
       />
     </section>
-
-    <footer class="dashboard-footer">
-      <span>{{ dashboard?.status.providers.weather ? "Weather online" : "Weather unavailable" }}</span>
-      <span>Refreshes every {{ dashboard?.config.weather_refresh_seconds ?? 30 }} seconds</span>
-    </footer>
   </main>
 </template>
 
@@ -117,7 +123,7 @@ function selectedDevices(): PanelDevice[] {
   min-height: 100vh;
   padding: 18px;
   display: grid;
-  grid-template-rows: auto auto auto 1fr auto;
+  grid-template-rows: auto auto auto 1fr;
   gap: 16px;
   max-width: 1024px;
   margin: 0 auto;

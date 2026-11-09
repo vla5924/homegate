@@ -1,26 +1,35 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { Weather } from "../types";
+import type { Locale } from "../types";
+import { translate } from "../i18n";
 
-const props = defineProps<{ weather: Weather; lastUpdated: Date | null }>();
+const props = defineProps<{ weather: Weather; lastUpdated: Date | null; locale: Locale }>();
+const emit = defineEmits<{ "open-settings": [] }>();
 
 const conditions = computed(() => {
   const code = props.weather.condition_code;
-  if (code === 0) return "Clear";
-  if ([1, 2].includes(code)) return "Partly cloudy";
-  if (code === 3) return "Overcast";
-  if ([45, 48].includes(code)) return "Fog";
-  if (code >= 51 && code <= 67) return "Rain";
-  if (code >= 71 && code <= 77) return "Snow";
-  if (code >= 80 && code <= 82) return "Showers";
-  return "Weather";
+  if (code === 0) return translate(props.locale, "weather.clear");
+  if ([1, 2].includes(code)) return translate(props.locale, "weather.partlyCloudy");
+  if (code === 3) return translate(props.locale, "weather.overcast");
+  if ([45, 48].includes(code)) return translate(props.locale, "weather.fog");
+  if (code >= 51 && code <= 67) return translate(props.locale, "weather.rain");
+  if (code >= 71 && code <= 77) return translate(props.locale, "weather.snow");
+  if (code >= 80 && code <= 82) return translate(props.locale, "weather.showers");
+  return translate(props.locale, "weather.title");
 });
 </script>
 
 <template>
   <section
     class="weather-card glass-panel"
-    aria-label="Weather"
+    data-testid="weather-tile"
+    :aria-label="translate(locale, 'weather.title')"
+    role="button"
+    tabindex="0"
+    @click="emit('open-settings')"
+    @keydown.enter="emit('open-settings')"
+    @keydown.space.prevent="emit('open-settings')"
   >
     <div>
       <p class="location">
@@ -34,11 +43,11 @@ const conditions = computed(() => {
       </p>
     </div>
     <dl>
-      <div><dt>Humidity</dt><dd>{{ weather.humidity }}%</dd></div>
-      <div><dt>Wind</dt><dd>{{ weather.wind_speed.toFixed(1) }} m/s</dd></div>
+      <div><dt>{{ translate(locale, 'weather.humidity') }}</dt><dd>{{ weather.humidity }}%</dd></div>
+      <div><dt>{{ translate(locale, 'weather.wind') }}</dt><dd>{{ weather.wind_speed.toFixed(1) }} m/s</dd></div>
     </dl>
     <p class="updated">
-      Updated {{ lastUpdated?.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) ?? "—" }}
+      {{ translate(locale, 'common.updated') }} {{ lastUpdated?.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) ?? "—" }}
     </p>
   </section>
 </template>

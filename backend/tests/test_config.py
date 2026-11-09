@@ -55,6 +55,8 @@ def test_config_store_round_trips_clock_and_background_settings(tmp_path):
         ],
         "background_mode":
         "auto",
+        "locale":
+        "ru",
     })
 
     store.save(config)
@@ -72,9 +74,16 @@ def test_config_store_rejects_bad_refresh_interval_and_timezone(tmp_path):
             "weather_refresh_seconds": 9,
             "clock_timezones": [{"label": "Bad", "zone": "Not/AZone"}],
             "background_mode": "sunrise",
+            "locale": "de",
         }))
     store = DashboardConfigStore(path)
 
     config = store.load()
 
     assert config == DashboardConfig()
+
+
+def test_config_defaults_to_english():
+    config = DashboardConfig()
+
+    assert config.locale == "en"

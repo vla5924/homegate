@@ -4,7 +4,7 @@ import DashboardView from "../src/components/DashboardView.vue";
 import type { Dashboard } from "../src/types";
 
 const dashboard: Dashboard = {
-  status: { providers: { devices: true, weather: true } },
+  status: { providers: { devices: true, weather: true }, oauth: { configured: true, connected: false } },
   config: {
     selected_device_ids: ["light-1", "sensor-1"],
     weather: { name: "Moscow", latitude: 55.75, longitude: 37.61 },
@@ -14,6 +14,7 @@ const dashboard: Dashboard = {
       { label: "Beijing", zone: "Asia/Shanghai" },
     ],
     background_mode: "morning",
+    locale: "en",
   },
   devices: [
     { id: "light-1", name: "Lamp", kind: "light", room: "Living room", on: true, brightness: 80, temperature: null, humidity: null, paused: null, mode: null, modes: [], battery_level: null, provider: "yandex" },
@@ -29,8 +30,8 @@ describe("DashboardView", () => {
         dashboard,
         pendingActionIds: [],
         error: null,
-        settingsOpen: false,
         lastUpdated: new Date("2026-11-06T10:00:00"),
+        locale: "en",
       },
     });
 
@@ -43,7 +44,7 @@ describe("DashboardView", () => {
     expect(wrapper.text()).toContain("Moscow");
     expect(wrapper.text()).toContain("Beijing");
     expect(wrapper.classes()).toContain("background-morning");
-    expect(wrapper.text()).toContain("Refreshes every 30 seconds");
+    expect(wrapper.text()).not.toContain("Refreshes every");
     expect(wrapper.find('[data-testid="settings-button"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="fullscreen-button"]').exists()).toBe(true);
 

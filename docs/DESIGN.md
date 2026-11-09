@@ -10,6 +10,7 @@ HomeGate is a local control panel for a 7-inch 1024x600 touchscreen. It shows we
 - **Frontend:** Vue 3 + TypeScript, built by Vite to static files. The Pi serves those files from FastAPI.
 - **Provider layer:** Stable Python interfaces for Yandex IoT, weather, Xiaomi local, and Midea. Yandex is the primary device provider; direct Xiaomi/Midea adapters can be added without UI rewrites.
 - **Secrets:** Backend-only environment variables. The frontend receives only non-secret state and device identifiers.
+- **OAuth:** Yandex authorization-code flow with one-time CSRF state and server-side token storage.
 - **Persistence:** A small JSON dashboard config under a data directory with safe defaults when absent.
 
 ## Yandex API capabilities
@@ -21,7 +22,7 @@ The official API host is `https://api.iot.yandex.net`:
 - Device types include lights, climate sensors, purifiers, and vacuum cleaners.
 - Useful capabilities include on/off, brightness, color temperature, color, fan/cleanup mode, pause, and scenario execution.
 
-Yandex OAuth scopes required are `iot:view` and `iot:control`. Initial deployment accepts a pre-generated token via `YANDEX_OAUTH_TOKEN`; a browser-based OAuth flow can be added later without changing the provider interface.
+Yandex OAuth scopes required are `iot:view` and `iot:control`. The preferred path is browser-based OAuth using `YANDEX_OAUTH_CLIENT_ID`, `YANDEX_OAUTH_CLIENT_SECRET`, and `YANDEX_OAUTH_REDIRECT_URI`; `YANDEX_OAUTH_TOKEN` remains a fallback.
 
 ## Weather
 

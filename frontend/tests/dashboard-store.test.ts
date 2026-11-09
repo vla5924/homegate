@@ -3,7 +3,7 @@ import { createDashboardStore } from "../src/stores/dashboard";
 import type { Dashboard } from "../src/types";
 
 const dashboard: Dashboard = {
-  status: { providers: { devices: true, weather: true } },
+  status: { providers: { devices: true, weather: true }, oauth: { configured: true, connected: false } },
   config: {
     selected_device_ids: ["light-1"],
     weather: { name: "Moscow", latitude: 55.75, longitude: 37.61 },
@@ -13,6 +13,7 @@ const dashboard: Dashboard = {
       { label: "Beijing", zone: "Asia/Shanghai" },
     ],
     background_mode: "auto",
+    locale: "en",
   },
   devices: [
     {
