@@ -89,4 +89,30 @@ describe("dashboard store", () => {
       }),
     });
   });
+
+  it("keeps the dialog open when settings fail to save", async () => {
+    const store = createDashboardStore();
+    store.state.dashboard = dashboard;
+    store.state.activeDialog = "weather";
+    vi.mocked(fetch).mockResolvedValueOnce(new Response("{}", { status: 500 }));
+
+    await expect(store.saveConfig(dashboard.config)).rejects.toThrow("Unable to save settings");
+
+    expect(store.state.activeDialog).toBe("weather");
+    expect(store.state.error).toBe("Unable to save settings.");
+  });
+
+  it("closes the dialog after a successful save and reload", async () => {
+    const store = createDashboardStore();
+    store.state.dashboard = dashboard;
+    store.state.activeDialog = "weather";
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(new Response("{}", { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(dashboard), { status: 200 }));
+
+    await store.saveConfig(dashboard.config);
+
+    expect(store.state.activeDialog).toBeNull();
+    expect(store.state.error).toBeNull();
+  });
 });

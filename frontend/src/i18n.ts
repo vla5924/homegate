@@ -61,6 +61,7 @@ const messages = {
     "background.evening": "Evening",
     "background.night": "Night",
     "error.yandexMissing": "Yandex Smart Home is not configured. Log in from account settings.",
+    "error.saveFailed": "Unable to save settings.",
   },
   ru: {
     "common.close": "Закрыть",
@@ -122,6 +123,7 @@ const messages = {
     "background.evening": "Вечер",
     "background.night": "Ночь",
     "error.yandexMissing": "Умный дом Яндекс не настроен. Войдите в настройках аккаунта.",
+    "error.saveFailed": "Не удалось сохранить настройки.",
   },
 } as const;
 

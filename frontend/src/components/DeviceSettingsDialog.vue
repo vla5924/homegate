@@ -4,7 +4,13 @@ import type { DashboardConfig, Locale, PanelDevice } from "../types";
 import { translate } from "../i18n";
 import TileDialog from "./TileDialog.vue";
 
-const props = defineProps<{ config: DashboardConfig; device: PanelDevice; locale: Locale; onDashboard: boolean }>();
+const props = defineProps<{
+  config: DashboardConfig;
+  device: PanelDevice;
+  locale: Locale;
+  onDashboard: boolean;
+  saveError?: string | null;
+}>();
 const emit = defineEmits<{ save: [config: DashboardConfig]; close: [] }>();
 const visible = ref(props.onDashboard);
 
@@ -19,11 +25,10 @@ function save(): void {
 <template>
   <TileDialog
     :title="translate(locale, 'device.settings')"
+    :locale="locale"
+    :save-error="saveError"
     @close="emit('close')"
   >
-    <template #close>
-      {{ translate(locale, 'common.close') }}
-    </template>
     <dl>
       <div><dt>{{ device.name }}</dt><dd>{{ device.provider }}</dd></div>
       <div><dt>{{ translate(locale, 'device.room') }}</dt><dd>{{ device.room ?? "—" }}</dd></div>

@@ -1,5 +1,8 @@
 <script setup lang="ts">
-defineProps<{ title: string }>();
+import type { Locale } from "../types";
+import { translate } from "../i18n";
+
+defineProps<{ title: string; locale: Locale; saveError?: string | null }>();
 defineEmits<{ close: [] }>();
 </script>
 
@@ -17,16 +20,23 @@ defineEmits<{ close: [] }>();
       <header>
         <h2>{{ title }}</h2>
         <button
-          class="glass-button"
+          class="glass-button dialog-close-button"
           type="button"
+          data-testid="dialog-close"
+          :aria-label="translate(locale, 'common.close')"
           @click="$emit('close')"
         >
-          <slot name="close">
-            Close
-          </slot>
+          ×
         </button>
       </header>
       <slot />
+      <p
+        v-if="saveError"
+        class="error-banner"
+        role="alert"
+      >
+        {{ saveError }}
+      </p>
     </form>
   </section>
 </template>

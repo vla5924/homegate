@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mount } from "@vue/test-utils";
+import "../src/styles/global.css";
+import TileDialog from "../src/components/TileDialog.vue";
 import WeatherSettingsDialog from "../src/components/WeatherSettingsDialog.vue";
 import ClockSettingsDialog from "../src/components/ClockSettingsDialog.vue";
 import DeviceSettingsDialog from "../src/components/DeviceSettingsDialog.vue";
@@ -35,6 +37,32 @@ const device: PanelDevice = {
 };
 
 describe("tile dialogs", () => {
+  it("renders a modal overlay above dashboard content", () => {
+    const wrapper = mount(TileDialog, {
+      props: { title: "Weather settings", locale: "en" },
+      slots: { default: "<p>Content</p>" },
+    });
+
+    expect(getComputedStyle(wrapper.element).position).toBe("fixed");
+    expect(getComputedStyle(wrapper.element).zIndex).toBe("20");
+    const close = wrapper.find('[data-testid="dialog-close"]');
+    expect(close.attributes("aria-label")).toBe("Close");
+    expect(close.text()).toBe("×");
+    expect(close.classes()).toContain("dialog-close-button");
+    expect(wrapper.find("header button").classes()).not.toContain("primary");
+  });
+
+  it("shows a save error inside the dialog", () => {
+    const wrapper = mount(TileDialog, {
+      props: { title: "Weather settings", locale: "en", saveError: "Unable to save settings." },
+      slots: { default: "<p>Content</p>" },
+    });
+
+    const error = wrapper.find('[role="alert"]');
+    expect(error.text()).toBe("Unable to save settings.");
+    expect(error.classes()).toContain("error-banner");
+  });
+
   it("saves weather tile settings", async () => {
     const wrapper = mount(WeatherSettingsDialog, { props: { config, locale: "en" } });
     await wrapper.find('[data-testid="location-name"]').setValue("Dacha");

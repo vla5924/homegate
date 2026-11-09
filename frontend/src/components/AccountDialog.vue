@@ -4,7 +4,7 @@ import type { DashboardConfig, Locale, OAuthStatus } from "../types";
 import { translate } from "../i18n";
 import TileDialog from "./TileDialog.vue";
 
-const props = defineProps<{ config: DashboardConfig; oauth: OAuthStatus }>();
+const props = defineProps<{ config: DashboardConfig; oauth: OAuthStatus; saveError?: string | null }>();
 const emit = defineEmits<{ save: [config: DashboardConfig]; close: []; "start-oauth": []; logout: [] }>();
 const local = reactive({ locale: props.config.locale, background_mode: props.config.background_mode });
 
@@ -16,11 +16,10 @@ function save(): void {
 <template>
   <TileDialog
     :title="translate(local.locale, 'account.title')"
+    :locale="local.locale"
+    :save-error="saveError"
     @close="emit('close')"
   >
-    <template #close>
-      {{ translate(local.locale, 'common.close') }}
-    </template>
     <label>{{ translate(local.locale, 'account.language') }}
       <select
         v-model="local.locale"

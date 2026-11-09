@@ -4,7 +4,7 @@ import type { DashboardConfig, Locale } from "../types";
 import { translate } from "../i18n";
 import TileDialog from "./TileDialog.vue";
 
-const props = defineProps<{ config: DashboardConfig; locale: Locale }>();
+const props = defineProps<{ config: DashboardConfig; locale: Locale; saveError?: string | null }>();
 const emit = defineEmits<{ save: [config: DashboardConfig]; close: [] }>();
 const local = reactive(props.config.clock_timezones.map((item) => ({ ...item })));
 
@@ -24,11 +24,10 @@ function save(): void {
 <template>
   <TileDialog
     :title="translate(locale, 'clock.settings')"
+    :locale="locale"
+    :save-error="saveError"
     @close="emit('close')"
   >
-    <template #close>
-      {{ translate(locale, 'common.close') }}
-    </template>
     <div
       v-for="(timezone, index) in local"
       :key="index"

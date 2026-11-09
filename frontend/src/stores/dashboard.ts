@@ -1,5 +1,6 @@
 import { reactive } from "vue";
 import type { Dashboard, DashboardConfig, PanelAction, PanelDevice } from "../types";
+import { translate } from "../i18n";
 
 export interface DashboardState {
   dashboard: Dashboard | null;
@@ -31,15 +32,20 @@ export function createDashboardStore() {
   }
 
   async function saveConfig(config: DashboardConfig): Promise<void> {
-    const response = await fetch("/api/config", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(config),
-    });
-    if (!response.ok) throw new Error("Unable to save settings");
-    await load();
-    state.activeDialog = null;
-    state.activeDeviceId = null;
+    try {
+      const response = await fetch("/api/config", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(config),
+      });
+      if (!response.ok) throw new Error("Unable to save settings");
+      await load();
+      state.activeDialog = null;
+      state.activeDeviceId = null;
+    } catch {
+      state.error = translate(config.locale, "error.saveFailed");
+      throw new Error("Unable to save settings");
+    }
   }
 
   async function executeAction(device: PanelDevice, action: PanelAction): Promise<void> {

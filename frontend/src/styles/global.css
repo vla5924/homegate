@@ -33,6 +33,47 @@ body {
   background: linear-gradient(140deg, #101728 0%, #172038 45%, #261a38 100%);
 }
 
+.settings-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: rgba(10, 12, 20, 0.48);
+  backdrop-filter: blur(16px);
+}
+
+.settings-panel {
+  width: min(620px, 92vw);
+  max-height: 92vh;
+  overflow-y: auto;
+  display: grid;
+  gap: 16px;
+}
+
+.settings-panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.settings-panel h2 {
+  margin: 0;
+  min-width: 0;
+}
+
+.dialog-close-button {
+  flex: none;
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 14px;
+  font-size: 24px;
+  line-height: 1;
+}
+
 button,
 input {
   font: inherit;

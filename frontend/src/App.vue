@@ -52,7 +52,7 @@ function setPause(device: PanelDevice, paused: boolean): void {
 }
 
 function saveSettings(config: Parameters<typeof store.saveConfig>[0]): void {
-  void store.saveConfig(config);
+  void store.saveConfig(config).catch(() => undefined);
 }
 
 function openAccountSettings(): void {
@@ -114,6 +114,7 @@ function scheduleRefresh(): void {
     v-if="store.state.activeDialog === 'weather' && store.state.dashboard"
     :config="store.state.dashboard.config"
     :locale="store.state.dashboard.config.locale"
+    :save-error="store.state.error"
     @save="saveSettings"
     @close="store.state.activeDialog = null"
   />
@@ -121,6 +122,7 @@ function scheduleRefresh(): void {
     v-if="store.state.activeDialog === 'clock' && store.state.dashboard"
     :config="store.state.dashboard.config"
     :locale="store.state.dashboard.config.locale"
+    :save-error="store.state.error"
     @save="saveSettings"
     @close="store.state.activeDialog = null"
   />
@@ -129,6 +131,7 @@ function scheduleRefresh(): void {
     :config="store.state.dashboard.config"
     :device="store.state.dashboard.devices.find((device) => device.id === store.state.activeDeviceId) ?? store.state.dashboard.devices[0]"
     :locale="store.state.dashboard.config.locale"
+    :save-error="store.state.error"
     :on-dashboard="store.state.dashboard.config.selected_device_ids.includes(store.state.activeDeviceId ?? '')"
     @save="saveSettings"
     @close="store.state.activeDialog = null"
@@ -136,6 +139,8 @@ function scheduleRefresh(): void {
   <AccountDialog
     v-if="store.state.activeDialog === 'account' && store.state.dashboard"
     :config="store.state.dashboard.config"
+    :locale="store.state.dashboard.config.locale"
+    :save-error="store.state.error"
     :oauth="store.state.dashboard.status.oauth"
     @save="saveSettings"
     @close="store.state.activeDialog = null"

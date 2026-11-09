@@ -4,7 +4,7 @@ import type { DashboardConfig, Locale } from "../types";
 import { translate } from "../i18n";
 import TileDialog from "./TileDialog.vue";
 
-const props = defineProps<{ config: DashboardConfig; locale: Locale }>();
+const props = defineProps<{ config: DashboardConfig; locale: Locale; saveError?: string | null }>();
 const emit = defineEmits<{ save: [config: DashboardConfig]; close: [] }>();
 const local = reactive({
   weather: { ...props.config.weather },
@@ -19,11 +19,10 @@ function save(): void {
 <template>
   <TileDialog
     :title="translate(locale, 'weather.settings')"
+    :locale="locale"
+    :save-error="saveError"
     @close="emit('close')"
   >
-    <template #close>
-      {{ translate(locale, 'common.close') }}
-    </template>
     <label>{{ translate(locale, 'weather.location') }}
       <input
         v-model="local.weather.name"
