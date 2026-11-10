@@ -15,6 +15,25 @@ logger = logging.getLogger(__name__)
 
 class YandexWeatherProvider(WeatherProvider):
 
+    _condition_codes = {
+        "CLEAR": 0,
+        "PARTLY_CLOUDY": 1,
+        "CLOUDY": 2,
+        "OVERCAST": 3,
+        "LIGHT_RAIN": 51,
+        "RAIN": 61,
+        "HEAVY_RAIN": 65,
+        "SHOWERS": 80,
+        "SLEET": 66,
+        "LIGHT_SNOW": 71,
+        "SNOW": 73,
+        "SNOWFALL": 75,
+        "HAIL": 99,
+        "THUNDERSTORM": 95,
+        "THUNDERSTORM_WITH_RAIN": 95,
+        "THUNDERSTORM_WITH_HAIL": 99,
+    }
+
     def __init__(
         self,
         api_key: str,
@@ -60,7 +79,7 @@ class YandexWeatherProvider(WeatherProvider):
                 json={
                     "query": ("query Weather($request: PointInput!) {"
                               " weatherByPoint(request: $request) {"
-                              " now { temperature windSpeed }"
+                              " now { temperature condition windSpeed }"
                               " } }"),
                     "variables": {"request": {"lat": self.latitude, "lon": self.longitude}},
                 },
@@ -72,7 +91,7 @@ class YandexWeatherProvider(WeatherProvider):
                 location_name=self.location_name,
                 temperature=float(now["temperature"]),
                 humidity=None,
-                condition_code=None,
+                condition_code=self._condition_codes.get(now["condition"], 3),
                 wind_speed=float(now["windSpeed"]),
             )
         except (httpx.HTTPError, KeyError, TypeError, ValueError) as error:

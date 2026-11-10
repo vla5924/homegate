@@ -120,7 +120,7 @@ The initial weather location can also be set with `HOMEGATE_WEATHER_NAME`, `HOME
 
 For Docker Compose, `HOMEGATE_DATA_DIR` and `HOMEGATE_FRONTEND_DIST` are set inside the image to `/data` and `/app/frontend/dist`; the `.env` file only needs OAuth, Yandex Weather, and optional initial weather values.
 
-Yandex Weather personal keys have hard daily and monthly limits. HomeGate caches successful Yandex Weather responses for one hour, even when the dashboard refresh interval is shorter, to avoid spending the 30 daily requests too quickly. Failed requests are retried no more often than every 15 minutes, and restarting the service clears the in-memory cache. Free-role keys provide temperature and wind speed; humidity and condition are shown as unavailable.
+Yandex Weather personal keys have hard daily and monthly limits. HomeGate caches successful Yandex Weather responses for one hour, even when the dashboard refresh interval is shorter, to avoid spending the 30 daily requests too quickly. Failed requests are retried no more often than every 15 minutes, and restarting the service clears the in-memory cache. Free-role keys provide temperature, condition, and wind speed; humidity is denied by Yandex for that role.
 
 ## Verification
 

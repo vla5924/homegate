@@ -207,6 +207,7 @@ async def test_yandex_weather_maps_graphql_response():
                     "weatherByPoint": {
                         "now": {
                             "temperature": 13.5,
+                            "condition": "OVERCAST",
                             "windSpeed": 5.2,
                         },
                     },
@@ -227,12 +228,12 @@ async def test_yandex_weather_maps_graphql_response():
     assert weather.temperature == 13.5
     assert weather.humidity is None
     assert weather.wind_speed == 5.2
-    assert weather.condition_code is None
+    assert weather.condition_code == 3
     assert requests[0].url == "https://api.weather.yandex.ru/graphql/query"
     assert requests[0].headers["X-Yandex-Weather-Key"] == "weather-key"
     assert json.loads(requests[0].read())["query"] == ("query Weather($request: PointInput!) {"
                                                        " weatherByPoint(request: $request) {"
-                                                       " now { temperature windSpeed }"
+                                                       " now { temperature condition windSpeed }"
                                                        " } }")
 
 
@@ -246,10 +247,13 @@ async def test_yandex_weather_uses_long_cache_for_daily_quota():
         _ = request
         return httpx.Response(
             200,
-            json={"data": {"weatherByPoint": {"now": {
-                "temperature": 13.5,
-                "windSpeed": 5.2,
-            }}}},
+            json={
+                "data": {"weatherByPoint": {"now": {
+                    "temperature": 13.5,
+                    "condition": "OVERCAST",
+                    "windSpeed": 5.2,
+                }}}
+            },
         )
 
     provider = YandexWeatherProvider(
