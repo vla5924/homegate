@@ -44,6 +44,7 @@ const dashboard: Dashboard = {
 describe("dashboard store", () => {
   beforeEach(() => {
     vi.stubGlobal("fetch", vi.fn());
+    document.cookie = "homegate_csrf=csrf-token; path=/";
   });
 
   afterEach(() => {
@@ -58,6 +59,39 @@ describe("dashboard store", () => {
 
     expect(store.state.dashboard).toEqual(dashboard);
     expect(store.state.error).toBeNull();
+  });
+
+  it("recognizes authentication-required responses", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(new Response("{}", { status: 401 }));
+    const store = createDashboardStore();
+
+    await store.load();
+
+    expect(store.state.requiresLogin).toBe(true);
+    expect(store.state.dashboard).toBeNull();
+  });
+
+  it("logs in and reloads the dashboard", async () => {
+    document.cookie = "homegate_csrf=csrf-token; path=/";
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(dashboard), { status: 200 }));
+    const store = createDashboardStore();
+    store.state.requiresLogin = true;
+
+    await store.login("panel-password");
+
+    expect(store.state.requiresLogin).toBe(false);
+    expect(store.state.dashboard).toEqual(dashboard);
+    expect(fetch).toHaveBeenNthCalledWith(1, "/api/auth/login", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": "csrf-token",
+      },
+      body: JSON.stringify({ password: "panel-password" }),
+    });
+    expect(fetch).toHaveBeenNthCalledWith(2, "/api/dashboard", {});
   });
 
   it("optimistically applies actions and posts them", async () => {
@@ -79,7 +113,10 @@ describe("dashboard store", () => {
     expect(store.state.pendingActionIds).toEqual([]);
     expect(fetch).toHaveBeenLastCalledWith("/api/devices/light-1/actions", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": "csrf-token",
+      },
       body: JSON.stringify({
         kind: "light",
         on: false,

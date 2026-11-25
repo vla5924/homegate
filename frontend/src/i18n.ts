@@ -10,6 +10,8 @@ const messages = {
     "common.fullscreen": "Toggle fullscreen",
     "common.updated": "Updated",
     "common.loading": "Loading dashboard…",
+    "auth.password": "Panel password",
+    "auth.login": "Unlock",
     "weather.title": "Weather",
     "weather.humidity": "Humidity",
     "weather.wind": "Wind",
@@ -63,6 +65,7 @@ const messages = {
     "background.night": "Night",
     "error.yandexMissing": "Yandex Smart Home is not configured. Log in from account settings.",
     "error.saveFailed": "Unable to save settings.",
+    "error.loginFailed": "Unable to unlock the panel.",
   },
   ru: {
     "common.close": "Закрыть",
@@ -73,6 +76,8 @@ const messages = {
     "common.fullscreen": "Полный экран",
     "common.updated": "Обновлено",
     "common.loading": "Загрузка панели…",
+    "auth.password": "Пароль панели",
+    "auth.login": "Разблокировать",
     "weather.title": "Погода",
     "weather.humidity": "Влажность",
     "weather.wind": "Ветер",
@@ -126,6 +131,7 @@ const messages = {
     "background.night": "Ночь",
     "error.yandexMissing": "Умный дом Яндекс не настроен. Войдите в настройках аккаунта.",
     "error.saveFailed": "Не удалось сохранить настройки.",
+    "error.loginFailed": "Не удалось разблокировать панель.",
   },
 } as const;
 

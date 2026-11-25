@@ -27,6 +27,8 @@ def test_config_store_saves_restrictively_and_round_trips(tmp_path):
     loaded = store.load()
 
     assert loaded == config
+    assert not list(tmp_path.glob("*.tmp"))
+    assert not list(tmp_path.glob(".*.tmp"))
     assert json.loads(path.read_text()) == config.model_dump(mode="json")
     assert path.stat().st_mode & 0o777 == 0o600
 

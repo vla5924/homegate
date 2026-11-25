@@ -270,6 +270,41 @@ async def test_yandex_weather_uses_long_cache_for_daily_quota():
     assert requests == 1
 
 
+async def test_yandex_weather_preserves_cache_when_location_is_unchanged():
+    requests = 0
+    clock = {"now": 100.0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal requests
+        requests += 1
+        _ = request
+        return httpx.Response(
+            200,
+            json={
+                "data": {"weatherByPoint": {"now": {
+                    "temperature": 13.5,
+                    "condition": "OVERCAST",
+                    "windSpeed": 5.2,
+                }}}
+            },
+        )
+
+    provider = YandexWeatherProvider(
+        api_key="weather-key",
+        transport=httpx.MockTransport(handler),
+        clock=lambda: clock["now"],
+    )
+    location = WeatherLocation(name="Moscow", latitude=55.75, longitude=37.61)
+    provider.set_location(location)
+
+    await provider.current()
+    provider.set_location(location.model_copy())
+    clock["now"] = 3599.0
+    await provider.current()
+
+    assert requests == 1
+
+
 async def test_yandex_weather_backs_off_after_failure():
     requests = 0
     clock = {"now": 100.0}

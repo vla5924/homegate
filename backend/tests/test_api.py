@@ -78,6 +78,14 @@ def make_client(tmp_path: Path, static_dir: Path | None = None):
     return TestClient(app), devices, store
 
 
+def issue_csrf(client: TestClient) -> str:
+    response = client.get("/api/status")
+    assert response.status_code == 200
+    token = client.cookies.get("homegate_csrf")
+    assert token
+    return token
+
+
 def test_status_exposes_configuration_without_secrets(tmp_path):
     client, _, _ = make_client(tmp_path)
 
@@ -91,13 +99,56 @@ def test_status_exposes_configuration_without_secrets(tmp_path):
     }
 
 
+def test_api_rejects_writes_without_csrf_token(tmp_path):
+    client, _, _ = make_client(tmp_path)
+
+    response = client.put("/api/config", json={})
+
+    assert response.status_code == 403
+
+
+def test_api_rejects_cross_origin_writes_even_with_csrf_token(tmp_path):
+    client, _, _ = make_client(tmp_path)
+    csrf_token = issue_csrf(client)
+
+    response = client.put(
+        "/api/config",
+        json={},
+        headers={
+            "X-CSRF-Token": csrf_token,
+            "Origin": "https://attacker.example",
+        },
+    )
+
+    assert response.status_code == 403
+
+
+def test_api_sets_browser_security_headers(tmp_path):
+    client, _, _ = make_client(tmp_path)
+
+    response = client.get("/api/status")
+
+    assert response.headers["content-security-policy"] == ("default-src 'self'; script-src 'self'; style-src 'self'; "
+                                                           "img-src 'self' data:; connect-src 'self'; font-src 'self'; "
+                                                           "object-src 'none'; base-uri 'none'; form-action 'self'; "
+                                                           "frame-ancestors 'none'")
+    assert response.headers["x-frame-options"] == "DENY"
+    assert response.headers["referrer-policy"] == "no-referrer"
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert "geolocation" in response.headers["permissions-policy"]
+
+
 def test_dashboard_returns_weather_devices_and_selection(tmp_path):
     client, _, _ = make_client(tmp_path)
+    csrf_token = issue_csrf(client)
     client.put(
-        "/api/config", json={
+        "/api/config",
+        json={
             "selected_device_ids": ["light-1"],
             "weather": {"name": "Moscow", "latitude": 55.75, "longitude": 37.61},
-        })
+        },
+        headers={"X-CSRF-Token": csrf_token},
+    )
 
     response = client.get("/api/dashboard")
 
@@ -145,6 +196,7 @@ def test_default_app_selects_yandex_weather_and_ignores_legacy_token(tmp_path, m
 
 def test_config_round_trip_uses_allowlisted_schema(tmp_path):
     client, _, _ = make_client(tmp_path)
+    csrf_token = issue_csrf(client)
     payload = {
         "selected_device_ids": ["light-1", "sensor-1"],
         "weather": {"name": "Dacha", "latitude": 56.0, "longitude": 38.0},
@@ -157,7 +209,7 @@ def test_config_round_trip_uses_allowlisted_schema(tmp_path):
         "locale": "en",
     }
 
-    saved = client.put("/api/config", json=payload)
+    saved = client.put("/api/config", json=payload, headers={"X-CSRF-Token": csrf_token})
     loaded = client.get("/api/config")
 
     assert saved.status_code == 200
@@ -167,40 +219,113 @@ def test_config_round_trip_uses_allowlisted_schema(tmp_path):
 
 def test_config_rejects_out_of_range_location(tmp_path):
     client, _, _ = make_client(tmp_path)
+    csrf_token = issue_csrf(client)
 
     response = client.put(
-        "/api/config", json={
+        "/api/config",
+        json={
             "selected_device_ids": [],
             "weather": {"name": "Invalid", "latitude": 100, "longitude": 0},
-        })
+        },
+        headers={"X-CSRF-Token": csrf_token},
+    )
 
     assert response.status_code == 422
 
 
 def test_action_executes_through_provider(tmp_path):
     client, devices, _ = make_client(tmp_path)
+    csrf_token = issue_csrf(client)
 
-    response = client.post("/api/devices/light-1/actions", json={"kind": "light", "on": False})
+    response = client.post(
+        "/api/devices/light-1/actions",
+        json={"kind": "light", "on": False},
+        headers={"X-CSRF-Token": csrf_token},
+    )
 
     assert response.status_code == 200
     assert response.json() == {"success": True}
     assert devices.actions == [("light-1", PanelAction(kind=DeviceKind.LIGHT, on=False))]
 
 
+def test_action_rejects_kind_that_does_not_match_device(tmp_path):
+    client, _, _ = make_client(tmp_path)
+    csrf_token = issue_csrf(client)
+
+    response = client.post(
+        "/api/devices/light-1/actions",
+        json={"kind": "purifier", "on": False},
+        headers={"X-CSRF-Token": csrf_token},
+    )
+
+    assert response.status_code == 422
+
+
+def test_action_rejects_unadvertised_capability_and_mode(tmp_path):
+    client, _, _ = make_client(tmp_path)
+    csrf_token = issue_csrf(client)
+
+    brightness = client.post(
+        "/api/devices/sensor-1/actions",
+        json={"kind": "climate_sensor", "on": False},
+        headers={"X-CSRF-Token": csrf_token},
+    )
+    empty = client.post(
+        "/api/devices/light-1/actions",
+        json={"kind": "light"},
+        headers={"X-CSRF-Token": csrf_token},
+    )
+
+    assert brightness.status_code == 422
+    assert empty.status_code == 422
+
+
+def test_session_login_protects_remote_api_access(tmp_path):
+    devices = FakeDeviceProvider()
+    app = create_app(
+        device_provider=devices,
+        weather_provider=FakeWeatherProvider(),
+        config_store=DashboardConfigStore(tmp_path / "dashboard.json"),
+        access_password="panel-password",
+    )
+    client = TestClient(app)
+
+    unauthenticated = client.get("/api/dashboard")
+    wrong_password = client.post("/api/auth/login", json={"password": "wrong"})
+    correct_password = client.post("/api/auth/login", json={"password": "panel-password"})
+    authenticated = client.get("/api/dashboard")
+
+    assert unauthenticated.status_code == 401
+    assert wrong_password.status_code == 401
+    assert correct_password.status_code == 204
+    assert authenticated.status_code == 200
+    assert client.cookies.get("homegate_session") is not None
+
+
 def test_action_rejects_unknown_device(tmp_path):
     client, _, _ = make_client(tmp_path)
+    csrf_token = issue_csrf(client)
 
-    response = client.post("/api/devices/missing/actions", json={"kind": "light", "on": True})
+    response = client.post(
+        "/api/devices/missing/actions",
+        json={"kind": "light", "on": True},
+        headers={"X-CSRF-Token": csrf_token},
+    )
 
     assert response.status_code == 404
 
 
 def test_dashboard_uses_saved_weather_location(tmp_path):
     client, _, store = make_client(tmp_path)
-    client.put("/api/config", json={
-        "selected_device_ids": [],
-        "weather": {"name": "Dacha", "latitude": 56.01, "longitude": 38.02},
-    })
+    csrf_token = issue_csrf(client)
+    client.put(
+        "/api/config",
+        json={
+            "selected_device_ids": [],
+            "weather": {"name": "Dacha", "latitude": 56.01, "longitude": 38.02},
+        },
+        headers={"X-CSRF-Token": csrf_token},
+    )
 
     response = client.get("/api/dashboard")
 

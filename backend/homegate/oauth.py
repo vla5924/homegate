@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import secrets
 import time
 from dataclasses import dataclass
@@ -11,6 +10,7 @@ from urllib.parse import urlencode
 
 import httpx
 
+from .storage import atomic_write_json
 
 logger = logging.getLogger(__name__)
 AUTHORIZATION_ENDPOINT = "https://oauth.yandex.ru/authorize"
@@ -19,6 +19,7 @@ STATE_TTL_SECONDS = 600
 
 
 class OAuthTokenStore:
+
     def __init__(self, path: Path) -> None:
         self.path = path
 
@@ -35,11 +36,7 @@ class OAuthTokenStore:
             return None
 
     def save(self, token: str) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        temporary_path = self.path.with_suffix(f"{self.path.suffix}.tmp")
-        temporary_path.write_text(json.dumps({"token": token}), encoding="utf-8")
-        os.chmod(temporary_path, 0o600)
-        os.replace(temporary_path, self.path)
+        atomic_write_json(self.path, {"token": token})
 
     def delete(self) -> None:
         try:
@@ -55,6 +52,7 @@ class _PendingState:
 
 
 class YandexOAuthService:
+
     def __init__(
         self,
         client_id: str,
@@ -81,14 +79,12 @@ class YandexOAuthService:
         self._remove_expired_states()
         state = secrets.token_urlsafe(32)
         self._pending_states.append(_PendingState(state, time.time() + STATE_TTL_SECONDS))
-        query = urlencode(
-            {
-                "response_type": "code",
-                "client_id": self.client_id,
-                "redirect_uri": self.redirect_uri,
-                "state": state,
-            }
-        )
+        query = urlencode({
+            "response_type": "code",
+            "client_id": self.client_id,
+            "redirect_uri": self.redirect_uri,
+            "state": state,
+        })
         return f"{AUTHORIZATION_ENDPOINT}?{query}"
 
     async def complete(self, code: str, state: str) -> bool:

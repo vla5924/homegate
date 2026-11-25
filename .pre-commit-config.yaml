@@ -34,6 +34,12 @@ repos:
 
   - repo: local
     hooks:
+      - id: check-env-permissions
+        name: check .env permissions
+        entry: python scripts/check_env_permissions.py
+        language: system
+        pass_filenames: false
+        files: ^\.env$
       - id: frontend-eslint
         name: frontend eslint
         entry: bash -c 'cd frontend && npm run lint'

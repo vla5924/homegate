@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import json
-import os
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pathlib import Path
 
 from pydantic import BaseModel, Field, ValidationError, field_validator
+
+from .storage import atomic_write_json
 
 
 class WeatherLocation(BaseModel):
@@ -65,11 +66,4 @@ class DashboardConfigStore:
             return DashboardConfig()
 
     def save(self, config: DashboardConfig) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        temporary_path = self.path.with_suffix(f"{self.path.suffix}.tmp")
-        temporary_path.write_text(
-            config.model_dump_json(indent=2),
-            encoding="utf-8",
-        )
-        os.chmod(temporary_path, 0o600)
-        os.replace(temporary_path, self.path)
+        atomic_write_json(self.path, json.loads(config.model_dump_json(indent=2)))

@@ -113,6 +113,8 @@ set -a; source .env; set +a
 | `YANDEX_OAUTH_CLIENT_SECRET` | Enables browser-based Yandex OAuth; server-side only |
 | `YANDEX_OAUTH_REDIRECT_URI` | Must match the URI registered with Yandex |
 | `YANDEX_WEATHER_API_KEY` | Enables Yandex Weather; Open-Meteo is used when unset |
+| `HOMEGATE_ACCESS_PASSWORD` | Optional panel password; required before exposing the API beyond localhost |
+| `HOMEGATE_SESSION_SECRET` | Optional 32-byte signing secret; generated under the data directory when unset |
 | `HOMEGATE_DATA_DIR` | Dashboard config directory, default `backend/data` |
 | `HOMEGATE_FRONTEND_DIST` | Override the built frontend directory |
 
@@ -120,13 +122,38 @@ The initial weather location can also be set with `HOMEGATE_WEATHER_NAME`, `HOME
 
 For Docker Compose, `HOMEGATE_DATA_DIR` and `HOMEGATE_FRONTEND_DIST` are set inside the image to `/data` and `/app/frontend/dist`; the `.env` file only needs OAuth, Yandex Weather, and optional initial weather values.
 
+Keep the local `.env` private:
+
+```bash
+chmod 600 .env
+python scripts/check_env_permissions.py
+```
+
+If the file was previously group- or world-readable, rotate the Yandex OAuth client secret and Weather API key.
+
 Yandex Weather personal keys have hard daily and monthly limits. HomeGate caches successful Yandex Weather responses for one hour, even when the dashboard refresh interval is shorter, to avoid spending the 30 daily requests too quickly. Failed requests are retried no more often than every 15 minutes, and restarting the service clears the in-memory cache. Free-role keys provide temperature, condition, and wind speed; humidity is denied by Yandex for that role.
+
+## Security defaults
+
+- Docker Compose publishes HomeGate only on `127.0.0.1`; use the touchscreen browser on the same Raspberry Pi at <http://127.0.0.1:8000/>.
+- For access from another device, use an authenticated TLS reverse proxy, or publish the port yourself and set `HOMEGATE_ACCESS_PASSWORD` to at least eight characters.
+- State-changing API requests require a CSRF token and reject cross-origin requests. The browser receives a signed session cookie, never provider credentials.
+- Dashboard responses set `Content-Security-Policy`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, and a restrictive `Permissions-Policy`.
+- Device actions are checked against the discovered device kind, capabilities, and advertised modes.
+- Runtime base images are digest-pinned and Python runtime dependencies are installed from `backend/requirements.lock` with hashes.
 
 ## Verification
 
 ```bash
 cd backend && python -m pytest
-cd frontend && npm run lint && npm run typecheck && npm test && npm run build
+cd frontend && npm run lint && npm run typecheck && npm test && npm run build && npm audit
+```
+
+Regenerate the Python runtime lock when `backend/pyproject.toml` changes:
+
+```bash
+uv pip compile backend/pyproject.toml --universal --generate-hashes \
+  --no-strip-extras --python-version 3.12 --output-file backend/requirements.lock
 ```
 
 Install and run the configured hooks:

@@ -58,6 +58,10 @@ class YandexWeatherProvider(WeatherProvider):
         )
 
     def set_location(self, location: WeatherLocation) -> None:
+        unchanged = (self.available and self.latitude == location.latitude and self.longitude == location.longitude
+                     and self.location_name == location.name)
+        if unchanged:
+            return
         self.latitude = location.latitude
         self.longitude = location.longitude
         self.location_name = location.name

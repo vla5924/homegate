@@ -20,6 +20,8 @@ def test_oauth_token_store_round_trips_restrictively(tmp_path):
     store.delete()
 
     assert loaded == "token-value"
+    assert not list(tmp_path.glob("*.tmp"))
+    assert not list(tmp_path.glob(".*.tmp"))
     assert store.load() is None
     assert persisted == {"token": "token-value"}
 
@@ -117,15 +119,24 @@ def make_client(tmp_path, provider):
     return TestClient(app, follow_redirects=False), service
 
 
+def issue_csrf(client: TestClient) -> str:
+    response = client.get("/api/status")
+    assert response.status_code == 200
+    token = client.cookies.get("homegate_csrf")
+    assert token
+    return token
+
+
 def test_oauth_api_status_start_callback_and_logout(tmp_path):
     provider = FakeDeviceProvider()
     client, service = make_client(tmp_path, provider)
+    csrf_token = issue_csrf(client)
 
     initial_status = client.get("/api/status").json()
     assert initial_status["oauth"] == {"configured": True, "connected": False}
     assert "client-secret" not in json.dumps(initial_status)
 
-    start = client.post("/api/auth/start")
+    start = client.post("/api/auth/start", headers={"X-CSRF-Token": csrf_token})
     assert start.status_code == 200
     assert start.json()["authorization_url"].startswith("https://oauth.yandex.ru/authorize?")
     state = start.json()["authorization_url"].split("state=", 2)[1]
@@ -139,7 +150,7 @@ def test_oauth_api_status_start_callback_and_logout(tmp_path):
     connected_status = client.get("/api/status").json()
     assert connected_status["oauth"] == {"configured": True, "connected": True}
 
-    logout = client.post("/api/auth/logout")
+    logout = client.post("/api/auth/logout", headers={"X-CSRF-Token": csrf_token})
     assert logout.status_code == 204
     assert service.token_store.load() is None
     assert provider.available is False

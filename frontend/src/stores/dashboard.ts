@@ -7,6 +7,7 @@ export interface DashboardState {
   lastUpdated: Date | null;
   pendingActionIds: string[];
   error: string | null;
+  requiresLogin: boolean;
   activeDialog: "account" | "weather" | "clock" | "device" | null;
   activeDeviceId: string | null;
 }
@@ -18,12 +19,37 @@ export function createDashboardStore() {
     lastUpdated: null,
     pendingActionIds: [],
     error: null,
+    requiresLogin: false,
     activeDialog: null,
     activeDeviceId: null,
   });
 
+  function csrfToken(): string | null {
+    const match = document.cookie.match(/(?:^|;\s*)homegate_csrf=([^;]+)/);
+    return match?.[1] ?? null;
+  }
+
+  async function request(path: string, init: RequestInit = {}): Promise<Response> {
+    const headers = { ...(init.headers as Record<string, string> | undefined) };
+    const method = init.method ?? "GET";
+    if (init.body && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
+    if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
+      const token = csrfToken();
+      if (token) headers["X-CSRF-Token"] = token;
+    }
+    const requestInit = { ...init };
+    if (Object.keys(headers).length > 0) requestInit.headers = headers;
+    return fetch(path, requestInit);
+  }
+
   async function load(): Promise<void> {
-    const response = await fetch("/api/dashboard");
+    const response = await request("/api/dashboard");
+    if (response.status === 401) {
+      state.requiresLogin = true;
+      state.dashboard = null;
+      state.error = null;
+      return;
+    }
     if (!response.ok) throw new Error("Unable to load dashboard");
     state.dashboard = (await response.json()) as Dashboard;
     state.lastUpdated = new Date();
@@ -33,7 +59,7 @@ export function createDashboardStore() {
 
   async function saveConfig(config: DashboardConfig): Promise<void> {
     try {
-      const response = await fetch("/api/config", {
+      const response = await request("/api/config", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(config),
@@ -55,7 +81,7 @@ export function createDashboardStore() {
     }
     state.pendingActionIds.push(device.id);
     try {
-      const response = await fetch(`/api/devices/${device.id}/actions`, {
+      const response = await request(`/api/devices/${device.id}/actions`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(action),
@@ -70,7 +96,7 @@ export function createDashboardStore() {
   }
 
   async function startOAuth(): Promise<void> {
-    const response = await fetch("/api/auth/start", { method: "POST" });
+    const response = await request("/api/auth/start", { method: "POST" });
     if (!response.ok) {
       state.error = "OAuth is not configured";
       return;
@@ -80,12 +106,28 @@ export function createDashboardStore() {
   }
 
   async function logoutOAuth(): Promise<void> {
-    const response = await fetch("/api/auth/logout", { method: "POST" });
+    const response = await request("/api/auth/logout", { method: "POST" });
     if (!response.ok) {
       state.error = "Unable to log out";
       return;
     }
     await load();
+  }
+
+  async function login(password: string): Promise<void> {
+    try {
+      const response = await request("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ password }),
+      });
+      if (!response.ok) throw new Error("Login failed");
+      state.requiresLogin = false;
+      state.error = null;
+      await load();
+    } catch {
+      state.error = translate("en", "error.loginFailed");
+      throw new Error("Login failed");
+    }
   }
 
   return {
@@ -95,6 +137,7 @@ export function createDashboardStore() {
     executeAction,
     startOAuth,
     logoutOAuth,
+    login,
     setRefreshChanged(callback: () => void): void {
       refreshChanged = callback;
     },
