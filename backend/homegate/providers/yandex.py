@@ -59,9 +59,10 @@ class YandexIotProvider(DeviceProvider):
             self._failure_retry_at = self.clock() + 300.0
             return []
 
+        rooms = {room["id"]: room["name"] for room in payload.get("rooms", [])}
         devices: list[PanelDevice] = []
         for item in payload.get("devices", []):
-            normalized = self.normalizer.normalize(item)
+            normalized = self.normalizer.normalize(item, rooms)
             if normalized is not None:
                 devices.append(normalized)
         self._cached_devices = devices

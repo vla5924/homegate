@@ -7,12 +7,38 @@ def make_yandex_device(**overrides):
         "id": "device-1",
         "name": "Living room",
         "type": "devices.types.light",
-        "room": "Living room",
+        "room": "room-1",
         "capabilities": [],
         "properties": [],
     }
     device.update(overrides)
     return device
+
+
+def test_normalizer_resolves_room_title():
+    normalizer = YandexDeviceNormalizer()
+
+    result = normalizer.normalize(make_yandex_device(), {"room-1": "Living room"})
+
+    assert result.room == "Living room"
+
+
+def test_normalizer_omits_unknown_room_id():
+    normalizer = YandexDeviceNormalizer()
+
+    result = normalizer.normalize(make_yandex_device(room="missing"), {"room-1": "Living room"})
+
+    assert result.room is None
+
+
+def test_normalizer_omits_missing_room_metadata():
+    normalizer = YandexDeviceNormalizer()
+    device = make_yandex_device()
+    del device["room"]
+
+    result = normalizer.normalize(device, {})
+
+    assert result.room is None
 
 
 def test_normalizes_light_with_dimming():
@@ -27,7 +53,7 @@ def test_normalizes_light_with_dimming():
                     "state": {"instance": "brightness", "value": 72},
                     "parameters": {"instance": "brightness", "range": {"min": 0, "max": 100}},
                 },
-            ], ))
+            ], ), {"room-1": "Living room"})
 
     assert result == PanelDevice(
         id="device-1",

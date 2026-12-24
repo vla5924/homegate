@@ -32,7 +32,7 @@ async def test_yandex_provider_lists_supported_devices():
                 "ok",
                 "request_id":
                 "request-1",
-                "rooms": [],
+                "rooms": [{"id": "room-1", "name": "Living room"}],
                 "groups": [],
                 "scenarios": [],
                 "devices": [
@@ -43,6 +43,8 @@ async def test_yandex_provider_lists_supported_devices():
                         "Lamp",
                         "type":
                         "devices.types.light",
+                        "room":
+                        "room-1",
                         "capabilities": [
                             {"type": "devices.capabilities.on_off", "state": {"instance": "on", "value": True}},
                         ],
@@ -66,7 +68,7 @@ async def test_yandex_provider_lists_supported_devices():
         "id": "light-1",
         "name": "Lamp",
         "kind": DeviceKind.LIGHT,
-        "room": None,
+        "room": "Living room",
         "on": True,
         "brightness": None,
         "temperature": None,

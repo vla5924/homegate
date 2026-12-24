@@ -20,6 +20,7 @@ The official API host is `https://api.iot.yandex.net`:
 - `GET /v1.0/user/info` with `iot:view` returns devices, rooms, groups, scenarios, and state.
 - `POST /v1.0/devices/actions` with `iot:control` controls device capabilities.
 - Device types include lights, climate sensors, purifiers, and vacuum cleaners.
+- Device `room` IDs are resolved against the discovery response's `rooms` collection before reaching the UI. Missing or unknown IDs remain `null`, so the frontend displays a room title or no room, never a raw ID.
 - Useful capabilities include on/off, brightness, color temperature, color, fan/cleanup mode, pause, and scenario execution.
 
 Yandex OAuth scopes required are `iot:view` and `iot:control`. The preferred path is browser-based OAuth using `YANDEX_OAUTH_CLIENT_ID`, `YANDEX_OAUTH_CLIENT_SECRET`, and `YANDEX_OAUTH_REDIRECT_URI`; `YANDEX_OAUTH_TOKEN` remains a fallback.

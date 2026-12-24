@@ -1,6 +1,19 @@
+:root {
+  font-family: Inter, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+  color: #f7f8fc;
+  background: #101728;
+  font-synthesis: none;
+  --text-primary: #f7f8fc;
+  --text-secondary: rgba(247, 248, 252, 0.72);
+  --text-muted: rgba(247, 248, 252, 0.58);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --focus-ring: #bfdbfe;
+}
+
 html {
   color-scheme: dark;
-  font-family: "Inter", "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+  min-width: 320px;
+  min-height: 100%;
   background: #101728;
 }
 
@@ -13,8 +26,38 @@ body {
   min-width: 320px;
   min-height: 100vh;
   font-size: 16px;
-  color: #f7f8fc;
+  line-height: 1.4;
+  color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button,
+[role="button"],
+input,
+select {
+  touch-action: manipulation;
+}
+
+button:focus-visible,
+[role="button"]:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+button:disabled,
+input:disabled,
+select:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .background-morning {
@@ -33,13 +76,100 @@ body {
   background: linear-gradient(140deg, #101728 0%, #172038 45%, #261a38 100%);
 }
 
+.glass-panel {
+  border: 1px solid var(--glass-border);
+  border-radius: 24px;
+  padding: 20px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.045)), rgba(15, 21, 36, 0.62);
+  box-shadow: 0 12px 30px rgba(8, 11, 22, 0.23), inset 0 1px 0 rgba(255, 255, 255, 0.23);
+  backdrop-filter: blur(22px) saturate(145%);
+}
+
+[role="button"].glass-panel {
+  cursor: pointer;
+  transition: border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
+}
+
+[role="button"].glass-panel:active {
+  transform: scale(0.995);
+}
+
+.glass-button {
+  min-width: 52px;
+  min-height: 46px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 14px;
+  padding: 10px 16px;
+  color: var(--text-primary);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.055));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.glass-button:hover {
+  background-color: rgba(255, 255, 255, 0.09);
+}
+
+.glass-button:active {
+  transform: translateY(1px);
+}
+
+.glass-button.selected {
+  border-color: rgba(147, 197, 253, 0.75);
+}
+
+.primary {
+  border-color: rgba(191, 219, 254, 0.45);
+  background: linear-gradient(145deg, rgba(147, 197, 253, 0.8), rgba(96, 165, 250, 0.64));
+  color: #0f172a;
+  font-weight: 650;
+}
+
+.corner-controls {
+  position: fixed;
+  z-index: 10;
+  top: 20px;
+  right: 24px;
+  display: flex;
+  gap: 10px;
+}
+
+.icon-button {
+  width: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border-radius: 15px;
+  color: rgba(255, 255, 255, 0.8);
+  background: rgba(15, 23, 42, 0.28);
+  font-size: 24px;
+}
+
+input[type="range"] {
+  width: 100%;
+  min-height: 44px;
+  height: 44px;
+  margin: 0;
+  accent-color: #bfdbfe;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.device-grid {
+  padding: 12px;
+  margin: -12px;
+  scroll-padding: 12px;
+}
+
 .settings-backdrop {
   position: fixed;
   inset: 0;
   z-index: 20;
   display: grid;
   place-items: center;
-  background: rgba(10, 12, 20, 0.48);
+  padding: 20px;
+  background: rgba(10, 12, 20, 0.5);
   backdrop-filter: blur(16px);
 }
 
@@ -49,6 +179,7 @@ body {
   overflow-y: auto;
   display: grid;
   gap: 16px;
+  overscroll-behavior: contain;
 }
 
 .settings-panel header {
@@ -61,83 +192,111 @@ body {
 .settings-panel h2 {
   margin: 0;
   min-width: 0;
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.settings-panel > label {
+  display: grid;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 16px;
+}
+
+.settings-panel input[type="number"],
+.settings-panel input[type="text"],
+.settings-panel select {
+  width: 100%;
+  min-height: 48px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 12px;
+  padding: 10px 12px;
+  color: var(--text-primary);
+  background: rgba(15, 23, 42, 0.48);
+  font-size: 16px;
+}
+
+.settings-panel select {
+  padding-right: 36px;
+  cursor: pointer;
+}
+
+.settings-panel fieldset {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.settings-panel legend {
+  padding: 0 6px;
+  color: var(--text-secondary);
+}
+
+.settings-panel dl {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.settings-panel dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.settings-panel dl > div > * {
+  min-width: 0;
+}
+
+.settings-panel dt {
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.settings-panel dd {
+  flex: none;
+  max-width: 50%;
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.settings-panel .device-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.settings-panel input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  margin: 0;
+  accent-color: #93c5fd;
+  cursor: pointer;
+}
+
+.timezone-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
 }
 
 .dialog-close-button {
   flex: none;
-  width: 44px;
-  min-width: 44px;
-  min-height: 44px;
+  width: 46px;
+  min-width: 46px;
+  min-height: 46px;
   padding: 0;
   border-radius: 14px;
-  font-size: 24px;
-  line-height: 1;
-}
-
-button,
-input {
-  font: inherit;
-}
-
-.glass-panel {
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 26px;
-  padding: 18px;
-  background:
-    linear-gradient(145deg, rgba(255, 255, 255, 0.19), rgba(255, 255, 255, 0.055)),
-    rgba(15, 21, 36, 0.58);
-  box-shadow: 0 18px 40px rgba(8, 11, 22, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  backdrop-filter: blur(22px) saturate(160%);
-}
-
-.glass-button {
-  min-width: 56px;
-  min-height: 46px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 16px;
-  padding: 8px 14px;
-  color: #fff;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.06));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.glass-button:active {
-  transform: translateY(1px);
-}
-
-.glass-button.selected {
-  border-color: rgba(196, 181, 253, 0.72);
-}
-
-.primary {
-  background: linear-gradient(145deg, rgba(147, 197, 253, 0.72), rgba(125, 211, 252, 0.44));
-}
-
-.icon-button {
-  width: 56px;
   font-size: 26px;
-}
-
-.power-button {
-  min-width: 66px;
-}
-
-input[type="range"] {
-  width: 100%;
-  height: 34px;
-  accent-color: #93c5fd;
-}
-
-input[type="number"],
-input[type="text"] {
-  min-height: 42px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.1);
-  color: inherit;
-  padding: 6px 10px;
+  line-height: 1;
 }
 
 .login-shell {
@@ -165,12 +324,12 @@ input[type="text"] {
 }
 
 .login-panel input[type="password"] {
-  min-height: 46px;
+  min-height: 48px;
   border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.1);
   color: inherit;
-  padding: 6px 12px;
+  padding: 10px 12px;
 }
 
 .error-banner,
@@ -186,4 +345,41 @@ input[type="text"] {
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .corner-controls {
+    top: 12px;
+    right: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .settings-backdrop {
+    padding: 12px;
+  }
+
+  .settings-panel {
+    width: 100%;
+    padding: 18px;
+  }
+
+  .timezone-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .timezone-row .glass-button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -55,33 +55,43 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .world-clock {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  display: grid;
+  align-content: center;
+  gap: 14px;
+  min-height: 150px;
 }
 
 p {
   margin: 0;
-  color: rgba(255, 255, 255, 0.65);
-  font-size: 12px;
-  text-transform: uppercase;
+  color: var(--text-secondary);
+  font-size: 15px;
+  font-weight: 550;
 }
 
 dl {
   margin: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 14px 24px;
+}
+
+dl > div {
+  min-width: 0;
 }
 
 dt {
-  color: rgba(255, 255, 255, 0.62);
-  font-size: 12px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 dd {
-  margin: 2px 0 0;
-  font-size: 24px;
-  font-weight: 640;
+  margin: 3px 0 0;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
+
 </style>

@@ -59,43 +59,68 @@ const conditions = computed(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 20px;
+  min-height: 150px;
+  padding-bottom: 34px;
+}
+
+.weather-card > div {
+  min-width: 0;
 }
 
 .location,
 .condition {
   margin: 0;
-  color: rgba(255, 255, 255, 0.68);
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.location {
+  color: var(--text-primary);
+  font-weight: 550;
 }
 
 .temperature {
-  margin: 2px 0;
+  margin: 3px 0;
   font-size: 44px;
-  font-weight: 650;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
 }
 
 dl {
   display: grid;
+  flex: none;
   gap: 12px;
   margin: 0;
   text-align: right;
 }
 
 dt {
-  color: rgba(255, 255, 255, 0.62);
-  font-size: 12px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.25;
 }
 
 dd {
   margin: 2px 0 0;
-  font-size: 20px;
+  font-size: 21px;
+  font-weight: 550;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
 }
 
 .updated {
   position: absolute;
-  right: 18px;
+  right: 20px;
   bottom: 12px;
   margin: 0;
-  color: rgba(255, 255, 255, 0.55);
-  font-size: 11px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
+
 </style>

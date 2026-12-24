@@ -2,6 +2,7 @@
 import type { PanelDevice } from "../types";
 import type { Locale } from "../types";
 import { translate } from "../i18n";
+import DeviceIcon from "./DeviceIcon.vue";
 
 defineProps<{ device: PanelDevice; pending: boolean; locale: Locale }>();
 const emit = defineEmits<{
@@ -27,17 +28,25 @@ const kindLabels = {
     :data-testid="`device-tile-${device.id}`"
     role="button"
     tabindex="0"
-    :aria-label="device.name"
+    :aria-label="`${device.name}, ${translate(locale, kindLabels[device.kind])}`"
     @click="emit('open-settings')"
     @keydown.enter="emit('open-settings')"
     @keydown.space.prevent="emit('open-settings')"
   >
     <header>
-      <div>
-        <p class="kind">
-          {{ translate(locale, kindLabels[device.kind]) }}
-        </p>
-        <h2>{{ device.name }}</h2>
+      <div class="device-heading">
+        <span class="device-icon-wrap">
+          <DeviceIcon :kind="device.kind" />
+        </span>
+        <div class="device-title">
+          <h2>{{ device.name }}</h2>
+          <p
+            v-if="device.room"
+            class="device-room"
+          >
+            {{ device.room }}
+          </p>
+        </div>
       </div>
       <button
         v-if="device.on !== null"
@@ -79,7 +88,7 @@ const kindLabels = {
         :value="device.brightness ?? 0"
         @change="emit('brightness', Number(($event.target as HTMLInputElement).value))"
       >
-      <span>{{ device.brightness ?? 0 }}%</span>
+      <span class="slider-value">{{ device.brightness ?? 0 }}%</span>
     </label>
 
     <div
@@ -133,54 +142,97 @@ const kindLabels = {
 <style scoped>
 .device-card {
   display: grid;
+  align-content: start;
   gap: 14px;
-  min-height: 165px;
+  min-height: 190px;
   position: relative;
 }
 
 .device-card.active {
-  border-color: rgba(125, 211, 252, 0.62);
+  border-color: rgba(147, 197, 253, 0.62);
+  background: linear-gradient(145deg, rgba(147, 197, 253, 0.2), rgba(255, 255, 255, 0.06)), rgba(15, 21, 36, 0.62);
 }
 
 header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  gap: 14px;
+}
+
+.device-heading {
+  display: flex;
+  align-items: center;
   gap: 12px;
+  min-width: 0;
+}
+
+.device-icon-wrap {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  color: rgba(247, 248, 252, 0.85);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.active .device-icon-wrap {
+  color: #bfdbfe;
+  background: rgba(96, 165, 250, 0.14);
+}
+
+.device-title {
+  min-width: 0;
+}
+
+h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.device-room {
+  margin: 5px 0 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 .ios-toggle {
+  position: relative;
   flex: none;
-  width: 62px;
-  min-width: 62px;
-  height: 38px;
+  width: 68px;
+  min-width: 68px;
+  height: 44px;
   border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 999px;
-  padding: 0;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.1)),
-    rgba(8, 12, 24, 0.5);
-  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.25);
+  padding: 3px;
+  background: rgba(8, 12, 24, 0.42);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.2);
   cursor: pointer;
   transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
   touch-action: manipulation;
 }
 
 .ios-toggle[aria-checked="true"] {
-  border-color: rgba(125, 211, 252, 0.72);
-  background:
-    linear-gradient(180deg, rgba(147, 197, 253, 0.92), rgba(59, 130, 246, 0.86));
-  box-shadow: inset 0 2px 8px rgba(37, 99, 235, 0.28), 0 8px 20px rgba(59, 130, 246, 0.2);
+  border-color: rgba(191, 219, 254, 0.72);
+  background: linear-gradient(180deg, #93c5fd, #60a5fa);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.35), 0 4px 14px rgba(30, 64, 175, 0.2);
 }
 
 .ios-toggle-knob {
   display: block;
-  width: 30px;
-  height: 30px;
-  margin: 3px;
+  width: 36px;
+  height: 36px;
   border-radius: 999px;
   background: linear-gradient(180deg, #ffffff, #e9eef5);
-  box-shadow: 0 4px 10px rgba(4, 8, 18, 0.35);
+  box-shadow: 0 3px 8px rgba(4, 8, 18, 0.3);
   transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -188,61 +240,75 @@ header {
   transform: translateX(24px);
 }
 
-h2 {
-  margin: 0;
-  font-size: 23px;
-}
-
-.kind {
-  margin: 0 0 2px;
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 12px;
-  text-transform: uppercase;
-}
-
 .readings {
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.readings > div + div {
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+  padding-left: 18px;
 }
 
 dt {
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 12px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.35;
 }
 
 dd {
-  margin: 3px 0 0;
-  font-size: 28px;
-  font-weight: 620;
+  margin: 5px 0 0;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 
 .slider-row {
   display: grid;
-  grid-template-columns: 82px 1fr 48px;
+  grid-template-columns: minmax(88px, auto) minmax(0, 1fr) 52px;
   align-items: center;
-  gap: 10px;
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.7);
+  gap: 12px;
+  font-size: 15px;
+  color: var(--text-secondary);
+}
+
+.slider-value {
+  color: var(--text-primary);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .mode-row,
 .pause-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
+}
+
+.mode-button {
+  text-transform: capitalize;
+}
+
+.mode-button.selected {
+  color: #eff6ff;
+  background: rgba(96, 165, 250, 0.25);
+  box-shadow: inset 0 0 0 1px rgba(147, 197, 253, 0.14);
 }
 
 footer {
-  color: rgba(255, 255, 255, 0.58);
-  font-size: 12px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
 
 .pending {
-  position: absolute;
-  top: 14px;
-  right: 78px;
-  color: rgba(196, 181, 253, 0.9);
-  font-size: 11px;
+  position: static;
+  color: #bfdbfe;
+  font-size: 14px;
+  line-height: 1.3;
 }
+
 </style>

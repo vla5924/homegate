@@ -8,7 +8,7 @@ HomeGate is a touch-first control panel for a 7-inch 1024×600 Raspberry Pi disp
 - Selected Yandex lights with on/off and brightness
 - Yandex climate sensor temperature and humidity
 - Yandex purifier and vacuum controls when the provider exposes the matching capabilities
-- Vue 3 dashboard styled for small touchscreens
+- Vue 3 dashboard styled for small touchscreens, with category icons and room titles for supported devices
 - FastAPI backend that keeps all OAuth tokens and credentials server-side
 
 ## Stack
@@ -148,6 +148,14 @@ Yandex Weather personal keys have hard daily and monthly limits. HomeGate caches
 cd backend && python -m pytest
 cd frontend && npm run lint && npm run typecheck && npm test && npm run build && npm audit
 ```
+
+For optional browser-based layout verification, start a local preview, install Playwright in a development environment, and run:
+
+```bash
+python scripts/check_touch_layout.py --url http://127.0.0.1:8001 --screenshots /tmp/homegate-layout
+```
+
+The check uses synthetic dashboard data in the browser, verifies long-label bounds and reduced motion, and never sends device actions. Use `--browser-executable` to select an existing Chromium binary, or install Playwright's Chromium with `python -m playwright install chromium`.
 
 Regenerate the Python runtime lock when `backend/pyproject.toml` changes:
 

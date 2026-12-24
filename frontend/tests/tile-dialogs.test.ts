@@ -37,6 +37,36 @@ const device: PanelDevice = {
 };
 
 describe("tile dialogs", () => {
+  it("provides readable, touch-friendly form controls", () => {
+    const wrapper = mount(WeatherSettingsDialog, { props: { config, locale: "en" } });
+    const label = wrapper.find("label");
+    const input = wrapper.find('[data-testid="location-name"]');
+
+    expect(getComputedStyle(label.element).display).toBe("grid");
+    expect(getComputedStyle(label.element).fontSize).toBe("16px");
+    expect(getComputedStyle(input.element).minHeight).toBe("48px");
+    expect(getComputedStyle(input.element).borderRadius).toBe("12px");
+  });
+
+  it("makes account and device options easy to tap", () => {
+    const account = mount(AccountDialog, { props: { config, oauth: { configured: true, connected: false } } });
+    const deviceDialog = mount(DeviceSettingsDialog, {
+      props: { config, device, locale: "en", onDashboard: true },
+    });
+
+    expect(getComputedStyle(account.find("select").element).minHeight).toBe("48px");
+    expect(getComputedStyle(deviceDialog.find(".device-option").element).minHeight).toBe("48px");
+    expect(getComputedStyle(deviceDialog.find('input[type="checkbox"]').element).width).toBe("24px");
+  });
+
+  it("aligns timezone fields for touch editing", () => {
+    const wrapper = mount(ClockSettingsDialog, { props: { config, locale: "en" } });
+    const row = wrapper.find(".timezone-row");
+
+    expect(getComputedStyle(row.element).display).toBe("grid");
+    expect(getComputedStyle(row.element).gap).toBe("12px");
+    expect(getComputedStyle(row.element).gridTemplateColumns).toBe("minmax(0, 1fr) minmax(0, 1fr) auto");
+  });
   it("renders a modal overlay above dashboard content", () => {
     const wrapper = mount(TileDialog, {
       props: { title: "Weather settings", locale: "en" },

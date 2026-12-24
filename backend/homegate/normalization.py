@@ -16,7 +16,7 @@ _YANDEX_KINDS = {
 
 class YandexDeviceNormalizer:
 
-    def normalize(self, device: dict[str, Any]) -> PanelDevice | None:
+    def normalize(self, device: dict[str, Any], rooms: dict[str, str] | None = None) -> PanelDevice | None:
         kind = _YANDEX_KINDS.get(device.get("type", ""))
         if kind is None:
             return None
@@ -25,7 +25,7 @@ class YandexDeviceNormalizer:
             id=device["id"],
             name=device.get("name", device["id"]),
             kind=kind,
-            room=device.get("room"),
+            room=rooms.get(device.get("room")) if rooms is not None else device.get("room"),
         )
         for item in device.get("capabilities", []):
             self._apply_capability(normalized, item)

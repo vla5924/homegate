@@ -93,19 +93,24 @@ function selectedDevices(): PanelDevice[] {
       {{ translate(locale, 'error.yandexMissing') }}
     </p>
 
-    <WeatherCard
-      v-if="dashboard?.weather"
-      :weather="dashboard.weather"
-      :last-updated="lastUpdated"
-      :locale="locale"
-      @open-settings="emit('open-weather-settings')"
-    />
-    <WorldClock
-      v-if="dashboard?.config.clock_timezones.length"
-      :timezones="dashboard.config.clock_timezones"
-      :locale="locale"
-      @open-settings="emit('open-clock-settings')"
-    />
+    <div
+      v-if="dashboard"
+      class="overview-grid"
+    >
+      <WeatherCard
+        v-if="dashboard.weather"
+        :weather="dashboard.weather"
+        :last-updated="lastUpdated"
+        :locale="locale"
+        @open-settings="emit('open-weather-settings')"
+      />
+      <WorldClock
+        v-if="dashboard.config.clock_timezones.length"
+        :timezones="dashboard.config.clock_timezones"
+        :locale="locale"
+        @open-settings="emit('open-clock-settings')"
+      />
+    </div>
     <section
       class="device-grid"
       aria-label="Devices"
@@ -129,30 +134,26 @@ function selectedDevices(): PanelDevice[] {
 <style scoped>
 .dashboard-shell {
   min-height: 100vh;
-  padding: 18px;
+  padding: 24px;
   display: grid;
-  grid-template-rows: auto auto auto 1fr;
+  grid-auto-rows: max-content;
+  align-content: start;
   gap: 16px;
-  max-width: 1024px;
+  max-width: 1100px;
   margin: 0 auto;
 }
 
-.dashboard-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+.overview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding-right: 116px;
 }
 
 .loading-panel {
   margin: 0;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--text-secondary);
   text-align: center;
-}
-
-.dashboard-header h1 {
-  margin: 0;
-  font-size: 30px;
-  line-height: 1.15;
 }
 
 .device-grid {
@@ -160,18 +161,26 @@ function selectedDevices(): PanelDevice[] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-content: start;
   gap: 16px;
-  overflow-y: auto;
-  padding-right: 4px;
+}
+
+@media (max-width: 900px) {
+  .overview-grid {
+    padding-right: 0;
+    padding-top: 62px;
+  }
 }
 
 @media (max-width: 720px) {
   .dashboard-shell {
-    padding: 12px;
+    padding: 16px;
     gap: 12px;
   }
 
+  .overview-grid,
   .device-grid {
     grid-template-columns: 1fr;
+    gap: 12px;
   }
 }
+
 </style>
